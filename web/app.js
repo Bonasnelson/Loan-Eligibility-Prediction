@@ -323,7 +323,6 @@ function showResult(reply) {
   $("pin").style.left = place;
   if (!calm.matches) $("pin").animate({ left: ["0%", place] }, { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" });
   $("result").classList.add("scored");
-  $("result").classList.toggle("higher", reply.higher_risk);
   // On a narrow screen the result sits below the form, out of view.
   if (matchMedia("(max-width: 860px)").matches) $("result").scrollIntoView({ block: "nearest" });
 }
@@ -345,7 +344,7 @@ function clearResult() {
   stopCount($("probability"));
   $("probability").textContent = "–";
   $("probability-said").textContent = "";
-  $("result").classList.remove("scored", "higher");
+  $("result").classList.remove("scored");
   $("verdict").textContent = "Fill in the form to score an applicant";
   $("pin").hidden = true;
 }
@@ -393,7 +392,7 @@ async function start() {
       ["Loans used", eda.steps["after outliers"], (v) => Math.round(v).toLocaleString()],
       ["Charged off", eda.charged_off, (v) => percent(v, 1)],
       ["ROC AUC on held-back loans", h.roc_auc, (v) => v.toFixed(3),
-        `95% interval ${range(h.roc_auc_95, (v) => v.toFixed(3))}, ${h.loans.toLocaleString()} loans`],
+        `95% interval ${range(h.roc_auc_95, (v) => v.toFixed(3))}, ${h.loans.toLocaleString()}\u00a0loans`],
       ["Threshold", metrics.threshold, (v) => percent(v, 1)],
     ]) {
       const number = el("dd", {});
@@ -422,5 +421,8 @@ async function start() {
     $("status").textContent = `Could not load the report. ${error.message}`;
   }
 }
+
+$("pause").addEventListener("click", () =>
+  $("pause").setAttribute("aria-pressed", document.documentElement.classList.toggle("still")));
 
 start();

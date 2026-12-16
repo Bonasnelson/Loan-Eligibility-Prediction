@@ -17,6 +17,9 @@
       <a href="#models">Models</a>
       <a href="#score">Score an applicant</a>
     </nav>
+    <button type="button" class="pause" id="pause" aria-pressed="false" aria-label="Pause background motion" title="Pause background motion">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path class="bars" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="play" d="M5 3l8 5-8 5z"/></svg>
+    </button>
   </header>
 
   <main id="main">
@@ -34,9 +37,9 @@
             </div>
           </div>
           <figure class="ladder">
-            <figcaption>Training loans ranked by score in ten equal groups, with the share of each group that was charged off</figcaption>
+            <figcaption>Training loans ranked by the model's expected risk in ten equal groups, with the share of each group that was charged off</figcaption>
             <ol id="ladder"></ol>
-            <div class="ends"><span>Lowest scores</span><span>Highest scores</span></div>
+            <div class="ends"><span>Lowest risk</span><span>Highest risk</span></div>
             <p class="legend">
               <span><i class="key-expected" aria-hidden="true"></i>What the model expected</span>
               <span><i class="key-threshold" aria-hidden="true"></i>About where the threshold falls</span>
@@ -85,7 +88,7 @@
               <h3 id="holdout-title">On loans held back</h3>
               <p id="holdout-summary"></p>
               <table class="ledger confusion" id="confusion">
-                <thead><tr><th scope="col"></th><th scope="col">Lower risk</th><th scope="col">Higher risk</th></tr></thead>
+                <thead><tr><th scope="col">What happened</th><th scope="col">Lower risk</th><th scope="col">Higher risk</th></tr></thead>
                 <tbody></tbody>
               </table>
             </div>

@@ -17,11 +17,16 @@
 - Radius: 8 for controls, 12 for panels. One soft shadow, under the summary line.
 - Motion: one curve (--ease). The opening builds once; other graphics draw when scrolled to;
   figures and the score count up; controls answer hover and press. After the opening, only
-  graphics may start hidden, never text. Loops only while loading. All off with reduced motion.
+  graphics may start hidden, never text. All off with reduced motion.
+- Background: engraved rosettes (web/guilloche.svg), the fine lines printed on banknotes and loan
+  notes, two behind the cover and two behind the page, turning once in 90s, faint. White panels sit
+  above them. A header button pauses them. The only loop besides loading.
 - Touch targets at least 44px.
+- Up to 560px wide the name scrolls away, leaving one fixed row of links and the pause button.
 
 ## Rules
 - The double line means the threshold and nothing else.
+- Groups ranked by the model are labelled by risk, never "score", which reads as credit score.
 - Charts: chosen model in the accent, others grey with different dashes, plus a table of values.
 - Text on a chart is at least 11px at 390px wide.
 - Copy: sentence case, no full stop on labels and headings, no hype.
