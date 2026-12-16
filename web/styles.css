@@ -1,0 +1,253 @@
+/* Tokens and rules: see DESIGN.md */
+:root {
+  color-scheme: light;
+  --paper: #f6f6f4;
+  --surface: #ffffff;
+  --ink: #1b1d21;
+  --ink-2: #50545c;
+  --muted: #666a72;
+  --rule: rgb(27 29 33 / 10%);
+  --rule-strong: rgb(27 29 33 / 24%);
+  --control: #878b93;
+  --accent: #1f4b99;
+  --error: #9c2b25;
+  /* The opening band: the ledger's cover. Colours below are only used on it. */
+  --cover: #152340;
+  --cover-text: #c5cfe3;
+  --cover-low: #5f79ab;
+  --cover-high: #a9c6ff;
+  --display: "Sitka Heading", "Sitka", Charter, Cambria, Georgia, serif;
+  --body: "Segoe UI", system-ui, sans-serif;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.5 var(--body);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 16px; top: 8px; z-index: 2; background: var(--surface); padding: 12px 16px; }
+
+.bar {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; flex-wrap: wrap; gap: 0 32px; align-items: center;
+  padding: 8px 32px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+.name { font: 600 16px/1.5 var(--display); }
+nav { display: flex; flex-wrap: wrap; gap: 4px; }
+nav a { position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--ink-2); text-decoration: none; }
+nav a:hover { color: var(--ink); background: var(--paper); }
+nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent); transform: scaleX(0); transition: transform 240ms var(--ease); }
+nav a[aria-current] { color: var(--ink); }
+nav a:hover::after, nav a[aria-current]::after { transform: scaleX(1); }
+
+.wrap { max-width: 1200px; margin: 0 auto; padding-inline: 32px; }
+#status { max-width: 1200px; margin: 32px auto; padding-inline: 32px; }
+main { padding-bottom: 64px; }
+section { margin-top: 80px; }
+h1, h2 { font-family: var(--display); font-weight: 400; text-wrap: balance; }
+h1 { font-size: 48px; line-height: 1.15; margin: 0 0 16px; }
+h2 { font-size: 28px; margin: 0; }
+h3 { font-size: 16px; font-weight: 600; margin: 32px 0 8px; }
+.lead { margin: 4px 0 24px; padding-bottom: 16px; border-bottom: 1px solid var(--rule-strong); }
+.lead, .muted, .readout, figcaption, .hint { color: var(--muted); }
+.panel { margin: 0; padding: 24px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; }
+.panel > h3:first-child { margin-top: 0; }
+
+.hero { background: var(--cover); color: #fff; padding: 56px 0 104px; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: center; }
+.hero :focus-visible { outline-color: #fff; }
+.note { max-width: 52ch; margin: 0; color: var(--cover-text); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+
+.action, button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 24px;
+  font: 600 16px var(--body); color: #fff; background: var(--accent);
+  border: 1px solid transparent; border-radius: 8px; text-decoration: none; cursor: pointer; transition: background-color 120ms ease, transform 120ms var(--ease);
+}
+button:hover { background: #183c7c; }
+.action { color: var(--cover); background: #fff; }
+.action:hover { background: var(--cover-text); }
+.action.quiet { color: #fff; background: none; border-color: rgb(255 255 255 / 40%); }
+.action.quiet:hover { background: rgb(255 255 255 / 10%); }
+button:disabled { background: var(--muted); cursor: progress; }
+.action:hover, button:enabled:hover { transform: translateY(-2px); }
+.action:active, button:enabled:active { transform: scale(0.97); }
+button[aria-busy="true"]::after, #status[aria-busy="true"]::before {
+  content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 8px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+#status[aria-busy="true"]::before { margin: 0 8px 0 0; vertical-align: -2px; }
+
+/* The hero's one picture: ten ranked groups. Column = what happened, white line = what the model expected. */
+.ladder { margin: 0; min-width: 0; }
+.ladder figcaption { color: var(--cover-text); font-size: 14px; }
+.ladder ol { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; height: 240px; margin: 24px 0 8px; padding: 0; list-style: none; border-bottom: 1px solid rgb(255 255 255 / 40%); }
+.ladder li { position: relative; }
+.column, .expected, .value { position: absolute; left: 0; right: 0; bottom: 0; }
+.column { background: var(--cover-low); border-radius: 4px 4px 0 0; transform-origin: bottom; animation: rise 600ms var(--ease) calc(var(--i) * 60ms) backwards; }
+li.over .column { background: var(--cover-high); }
+.expected { height: 2px; background: #fff; animation: draw 400ms var(--ease) calc(700ms + var(--i) * 60ms) backwards; }
+.value { font-size: 12px; text-align: center; animation: appear 300ms calc(500ms + var(--i) * 60ms) backwards; }
+/* The signature: a double ruled line marks the threshold, here, on the chart and on the score scale. */
+li.cut::before { content: ""; position: absolute; top: 0; bottom: 0; left: -6px; width: 6px; border-inline: 2px solid #fff; transform-origin: top; animation: rise 500ms var(--ease) 1300ms backwards; }
+@keyframes rise { from { transform: scaleY(0); } }
+.ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.ladder .ends { color: var(--cover-text); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; color: var(--cover-text); font-size: 12px; }
+.legend i { display: inline-block; margin-right: 8px; vertical-align: middle; }
+.key-expected { width: 16px; height: 2px; background: #fff; }
+.key-threshold { width: 6px; height: 14px; border-inline: 2px solid #fff; }
+
+/* The summary reads as one ruled ledger line, lifted over the edge of the band. */
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: -48px 0 0; padding: 8px 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 8px 24px rgb(27 29 33 / 8%); }
+.figures div { padding: 16px 24px; border-left: 1px solid var(--rule); }
+.figures div:first-child { border-left: 0; }
+.figures dt { color: var(--ink-2); }
+.figures dd { margin: 0; font: 400 36px/1.25 var(--display); }
+.figures dd.detail { font: 14px/1.5 var(--body); color: var(--muted); }
+
+.factors { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px 48px; margin-top: 24px; }
+.factor h4 { margin: 0; padding-bottom: 8px; font-size: 16px; font-weight: 400; color: var(--ink-2); border-bottom: 1px solid var(--rule); }
+.row { display: grid; grid-template-columns: 112px 1fr 40px; gap: 8px; align-items: center; min-height: 32px; font-size: 14px; }
+.row span:last-child { text-align: right; }
+.track { position: relative; height: 8px; background: var(--rule); border-radius: 0 4px 4px 0; }
+.fill { height: 100%; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
+.average { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+
+.ledger { width: 100%; border-collapse: collapse; background: var(--surface); }
+.ledger th, .ledger td { padding: 12px; border-bottom: 1px solid var(--rule); text-align: right; font-weight: 400; }
+.ledger th:first-child, .ledger td:first-child { text-align: left; }
+.ledger thead th { color: var(--muted); border-bottom-color: var(--rule-strong); vertical-align: bottom; }
+.confusion th[scope="row"] { color: var(--ink-2); }
+.confusion small { display: block; color: var(--ink-2); font-size: 12px; }
+#cleaning th:last-child { text-align: left; }
+#cleaning td:last-child { width: 40%; }
+
+.split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
+.split > * { min-width: 0; }
+.chart svg { display: block; width: 100%; height: auto; max-width: 560px; margin: 8px auto 0; }
+.chart text { fill: var(--muted); font: 12px var(--body); }
+.grid { stroke: var(--rule); }
+.chance { stroke: var(--rule-strong); stroke-dasharray: 2 4; }
+.curve { fill: none; stroke: var(--control); stroke-width: 1.5; }
+.curve.chosen { stroke: var(--accent); stroke-width: 2.5; }
+.curve.active { stroke: var(--ink); stroke-width: 2.5; }
+.cross { stroke: var(--rule-strong); }
+.mark { stroke: var(--ink); stroke-width: 2; }
+.chart .mark-label { fill: var(--ink); }
+.readout { min-height: 112px; margin: 8px 0 0; white-space: pre-line; font-size: 14px; }
+.key { width: 28px; height: 10px; margin-right: 8px; vertical-align: middle; overflow: visible; }
+summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--accent); }
+details { overflow-x: auto; }
+#roc-table { font-size: 14px; }
+#roc-table th, #roc-table td { padding: 8px 4px; }
+#model-table tbody tr:hover, #model-table tbody tr:focus { background: var(--paper); }
+#model-table tr.chosen td:first-child, #model-table td.won { font-weight: 600; }
+#model-table th, #model-table td { padding-inline: 8px; }
+#model-table td + td { white-space: nowrap; font-size: 14px; }
+.small { font-size: 14px; }
+
+fieldset { margin: 0 0 32px; padding: 0; border: 0; min-width: 0; }
+legend { width: 100%; margin-bottom: 16px; padding: 0 0 8px; font: 400 20px var(--display); border-bottom: 1px solid var(--rule); }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 16px; }
+.field label { display: block; margin-bottom: 4px; color: var(--ink-2); }
+.field input, .field select {
+  width: 100%; height: 44px; padding: 0 12px;
+  font: inherit; color: inherit; background: var(--surface);
+  border: 1px solid var(--control); border-radius: 8px;
+}
+.field [aria-invalid="true"] { border: 2px solid var(--error); }
+.field p { margin: 4px 0 0; font-size: 14px; }
+.error { color: var(--error); }
+#form .error { margin-bottom: 0; }
+
+.result { position: sticky; top: 80px; border-top: 4px solid var(--accent); }
+.big { margin: 0; font: 400 64px/1.1 var(--display); }
+.result.scored #verdict { animation: enter 400ms var(--ease) 500ms backwards; }
+.result.higher .zone { animation: pulse 700ms ease-in-out 800ms 2; }
+.scale { position: relative; height: 12px; margin: 40px 0 8px; background: var(--rule); border-radius: 4px; }
+.zone { position: absolute; top: 0; bottom: 0; right: 0; background: rgb(31 75 153 / 28%); border-radius: 0 4px 4px 0; }
+.threshold { position: absolute; top: -8px; width: 6px; height: 28px; margin-left: -3px; border-inline: 2px solid var(--ink); }
+.pin { position: absolute; top: -2px; width: 16px; height: 16px; margin-left: -8px; background: var(--accent); border: 2px solid var(--surface); border-radius: 50%; }
+
+/* Motion: the page builds once, graphics draw when reached, and controls answer the pointer. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hero h1, .note, .actions, .figures { animation: enter 600ms var(--ease) backwards; }
+.note { animation-delay: 80ms; }
+.actions { animation-delay: 160ms; }
+.figures { animation-delay: 300ms; }
+.fill { transform-origin: left; transition: transform 700ms var(--ease) calc(var(--i, 0) * 50ms), background-color 120ms; }
+.average { transition: opacity 300ms 600ms; }
+.confusion td { background-color: rgb(31 75 153 / var(--tint, 0)); transition: background-color 700ms var(--ease) 200ms; }
+.dot { fill: var(--control); stroke: var(--surface); stroke-width: 2; pointer-events: none; }
+.dot.chosen { fill: var(--accent); }
+.curve { transition: stroke 120ms, stroke-width 120ms; }
+.seen .curves { animation: wipe 1400ms var(--ease); }
+.seen .threshold-point { animation: appear 300ms 1100ms backwards; }
+details[open] table { animation: enter 300ms var(--ease); }
+.row, .ledger tbody tr, nav a { transition: background-color 120ms, color 120ms; }
+.row:hover, .ledger tbody tr:hover { background: var(--paper); }
+.row:hover .fill { background: #132f63; }
+@media (hover: hover) {
+  .ladder li { transition: opacity 200ms; }
+  .ladder ol:hover li { opacity: 0.45; }
+  .ladder ol li:hover { opacity: 1; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .reveal:not(.seen) .fill { transform: scaleX(0); }
+  .reveal:not(.seen) .average, .reveal:not(.seen) .curves, .reveal:not(.seen) .threshold-point { opacity: 0; }
+  .reveal:not(.seen) td:not(:first-child) { background-color: transparent; }
+  /* How far down the page you are, where the browser can tie an animation to scrolling. */
+  @supports (animation-timeline: scroll()) {
+    .bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); transform-origin: left; animation: draw linear both; animation-timeline: scroll(); }
+  }
+}
+@keyframes enter { from { opacity: 0; transform: translateY(12px); } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes draw { from { transform: scaleX(0); } }
+@keyframes wipe { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px); } }
+@keyframes pulse { 50% { background: rgb(31 75 153 / 60%); } }
+@keyframes spin { to { transform: rotate(1turn); } }
+
+@media (max-width: 860px) {
+  .bar, .wrap, #status { padding-inline: 16px; }
+  .hero { padding: 32px 0 80px; }
+  .hero .wrap, .split { grid-template-columns: minmax(0, 1fr); }
+  .hero .wrap { gap: 40px; }
+  .result { position: static; }
+  .factors { grid-template-columns: minmax(0, 1fr); }
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .figures div { padding: 12px 16px; }
+  .figures div:nth-child(odd) { border-left: 0; }
+  .figures div:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+}
+@media (max-width: 480px) {
+  h1 { font-size: 36px; }
+  .panel { padding: 16px; }
+  .ladder ol { gap: 4px; height: 200px; }
+  li.cut::before { left: -5px; }
+  .value { font-size: 11px; }
+  /* The chart is drawn at about two thirds size here; this keeps its text near 11px. */
+  .chart text { font-size: 16px; }
+  .action { width: 100%; }
+  .figures dd { font-size: 28px; }
+  .ledger th, .ledger td { padding-inline: 8px; }
+  #cleaning td:last-child { width: 28%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

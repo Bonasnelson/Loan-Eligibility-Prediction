@@ -56,6 +56,31 @@ Missing numbers get the training median plus a flag, numbers are scaled, and the
 
 These are associations in approved loans, not causes.
 
+## Models
+
+`train.py` compares four models, each with and without SMOTE, by 5-fold cross-validation on the 59,152 training loans. SMOTE is applied to the training folds only, and a model trained with it is calibrated before it is compared. ± is the standard deviation across the folds.
+
+| Model | ROC AUC | With SMOTE |
+|---|---|---|
+| Logistic regression (baseline) | 0.650 ±0.003 | 0.649 ±0.003 |
+| Random forest | 0.665 ±0.003 | 0.654 ±0.003 |
+| Gradient boosting | 0.669 ±0.001 | 0.659 ±0.002 |
+| XGBoost | 0.670 ±0.002 | 0.660 ±0.002 |
+
+SMOTE did not help any model, so the saved model is XGBoost without it. This was plain SMOTE applied to the encoded columns, so a made-up loan can have a category that is only partly set; SMOTENC, which handles categories, was not tried.
+
+The saved model flags a loan as higher risk when the estimated chance of charge-off is 29.8% or more, a threshold also chosen on the training loans. Sorted by that chance into ten equal groups, the training loans' expected and observed charge-off shares differ by about 0.9 of a percentage point at most, using predictions from folds the model was not fitted on.
+
+On the 14,789 loans held back:
+
+| Measure | Value | 95% interval |
+|---|---|---|
+| ROC AUC (baseline 0.648) | 0.669 | 0.661 to 0.678 |
+| Charged-off loans caught (recall) | 65% | 63% to 66% |
+| Flagged loans that were charged off (precision) | 41% | 40% to 42% |
+
+The model ranks risk only modestly well. Of 10,268 repaid loans held back, it flagged 4,183.
+
 ## Setup
 
 Needs Python 3.12.
@@ -64,3 +89,21 @@ Needs Python 3.12.
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
+
+## Run
+
+```powershell
+.\.venv\Scripts\python.exe train.py       # clean the data, compare the models, save the chosen one
+.\.venv\Scripts\python.exe app.py         # web page on http://127.0.0.1:5000
+.\.venv\Scripts\python.exe -m pytest -q   # tests
+```
+
+The page shows the data, the model comparison and a form that scores one applicant. It listens on this computer only, has no user accounts and does not log what is typed into the form.
+
+## Retraining
+
+Run `train.py` again, then restart `app.py`. Nothing is retrained automatically.
+
+On Windows, `train.py --install-schedule` creates a task that retrains monthly at 09:00, and `train.py --remove-schedule` deletes it. These two options are covered by tests with the Windows command replaced, and have not been run against the real Task Scheduler.
+
+The app loads `models/model.joblib`, and loading such a file can run code, so only use one that `train.py` made on your computer.
