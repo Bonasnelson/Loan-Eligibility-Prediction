@@ -45,7 +45,7 @@ One page, three sections: Data, Models, Score an applicant.
 |---|---|---|---|
 | 1 Framing | README, environment | Imports succeed | Done 2026-12-16 |
 | 2 Data and EDA | `loan/data.py`, summary | Tests on synthetic sample; row counts | Done 2026-12-16 |
-| 3 Features | Pipeline and split | No customer on both sides; nothing fitted on holdout | |
+| 3 Features | Pipeline and split | No customer on both sides; nothing fitted on holdout | Done 2026-12-16 |
 | 4 Models | `train.py`, `metrics.json` | Baseline beaten or said plainly if not | |
 | 5 SMOTE, app, retraining | Comparison, web app, schedule option | API tests, page tried in a browser | |
 

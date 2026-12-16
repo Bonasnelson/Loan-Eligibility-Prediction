@@ -38,6 +38,12 @@ Two values in the raw file give away the answer, so both are fixed before modell
 
 Some loan ids appear twice, each copy filling the other's gaps. They are merged into one row.
 
+## Features
+
+`python -m loan.model` splits the loans 80/20 with the same share of charged-off loans on both sides: 59,152 to train on and 14,789 held back. Each customer has one loan, so none is on both sides.
+
+Missing numbers get the training median plus a flag, numbers are scaled, and the four categories become dummy columns, with rare values sharing one. This gives 46 features, all learned from the training rows only.
+
 ## What goes with charge-off
 
 | Factor | Charged off |
