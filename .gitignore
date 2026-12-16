@@ -37,3 +37,6 @@ tmp/
 
 # Trained models and metrics
 /models/
+
+# Client records
+/instance/

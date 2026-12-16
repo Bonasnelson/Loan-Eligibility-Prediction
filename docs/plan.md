@@ -1,6 +1,6 @@
 # Plan: Loan Eligibility Prediction
 
-Status: In progress. Approved: 2026-12-16
+Status: Phases 1 to 5 done. Client section done. Approved: 2026-12-16
 
 ## Problem and outcome
 A loan officer wants to know whether an applicant is likely to repay. Outcome: a trained model with an honest score on data it never saw, and a local web page to inspect it and score one applicant.
@@ -48,6 +48,23 @@ One page, three sections: Data, Models, Score an applicant.
 | 3 Features | Pipeline and split | No customer on both sides; nothing fitted on holdout | Done 2026-12-16 |
 | 4 Models | `train.py`, `metrics.json` | Baseline beaten or said plainly if not | Done 2026-12-16 |
 | 5 SMOTE, app, retraining | Comparison, web app, schedule option | API tests, page tried in a browser | Done 2026-12-16 |
+
+## Client section (approved 2026-12-16)
+A loan officer adds, finds, edits and deletes made-up clients, each with their latest score.
+
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| C1 | Add, edit, delete | Name required, phone and email optional; bad input named at its field; delete asks first |
+| C2 | Score kept | Saving stores the loan answers, chance of charge-off, higher or lower risk and date |
+| C3 | Find | A list narrows as you type a name, phone or email |
+| C4 | Keep | Records survive a restart and are never committed |
+| C5 | Usable | 390, 768 and 1440 px and keyboard; loading, empty, success and error states |
+
+Design: SQLite in `instance/clients.db` (ignored), `loan/clients.py`, `GET`/`POST /api/clients`, `PUT`/`DELETE /api/clients/<id>`, `web/clients.js`. The server computes every score. A client is saved only when the required loan answers are filled in. Not encrypted, no login.
+
+Out: real people's data, status and notes, score history, import and export.
+
+Done 2026-12-16: tests, page tried in a headless browser, code and security review.
 
 ## Reviews
 - Code review after each of phases 2 to 5; fix real findings first.

@@ -98,7 +98,13 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pytest -q   # tests
 ```
 
-The page shows the data, the model comparison and a form that scores one applicant. It listens on this computer only, has no user accounts and does not log what is typed into the form.
+The page shows the data, the model comparison, a form that scores one applicant and a list of clients. It listens on this computer only, has no user accounts and does not log what is typed into its forms.
+
+## Clients
+
+A client has a name, an optional phone and email, the loan answers and their latest score. Clients can be added, searched, changed and deleted. Saving one scores it again, so a score stays as it was until the next save, even after retraining.
+
+They are kept in `instance/clients.db`, which is not committed. The file is **not encrypted** and there is no login: use made-up details only. To start over, stop the app and delete the file.
 
 ## Retraining
 

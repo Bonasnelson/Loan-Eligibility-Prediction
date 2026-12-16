@@ -174,6 +174,27 @@ legend { width: 100%; margin-bottom: 16px; padding: 0 0 8px; font: 400 20px var(
 .error { color: var(--error); }
 #form .error { margin-bottom: 0; }
 
+button.plain { color: var(--ink-2); background: none; border-color: var(--rule-strong); }
+button.plain:enabled:hover { color: var(--ink); background: var(--paper); }
+button.plain.danger { color: var(--error); }
+button.plain:disabled { color: var(--muted); background: var(--paper); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.toolbar .field { flex: 1 1 240px; max-width: 400px; }
+#clients { min-height: calc(100vh - 136px); } /* the last section can still scroll to the top */
+.said { min-height: 24px; margin: 8px 0; font-weight: 600; }
+.said.error { font-weight: 400; }
+#client-form { margin-bottom: 24px; }
+#client-form > h3 { margin: 0 0 24px; font: 400 20px var(--display); }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+#client-form .error { margin-bottom: 0; }
+.clients { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule-strong); }
+.clients:empty { display: none; }
+.clients li { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto; gap: 8px 24px; align-items: center; padding: 16px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.clients li > div { min-width: 0; overflow-wrap: anywhere; }
+.clients span { display: block; color: var(--muted); font-size: 14px; }
+.clients .row-actions { display: flex; gap: 8px; }
+.clients .row-actions button { padding: 0 16px; }
+
 .result { position: sticky; top: 80px; }
 .big { margin: 0; font: 400 64px/1.1 var(--display); }
 .result:not(.scored) .big { color: var(--muted); } /* a waiting dash, not a value */
@@ -246,6 +267,7 @@ details[open] table { animation: enter 300ms var(--ease); }
   .hero .wrap, .split { grid-template-columns: minmax(0, 1fr); }
   .hero .wrap { gap: 40px; }
   .result { position: static; }
+  .clients li { grid-template-columns: minmax(0, 1fr); }
   .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .figures div { padding: 12px 16px; }
   .figures div:nth-child(odd) { border-left: 0; }

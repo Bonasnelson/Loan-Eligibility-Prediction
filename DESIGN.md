@@ -22,6 +22,8 @@
   notes, two behind the cover and two behind the page, turning once in 90s, faint. White panels sit
   above them. A header button pauses them. The only loop besides loading.
 - Touch targets at least 44px.
+- Secondary buttons are outlined; delete is the same with error-coloured text, and always asks first.
+- The client list is ruled rows that stack below 860px.
 - Up to 560px wide the name scrolls away, leaving one fixed row of links and the pause button.
 
 ## Rules

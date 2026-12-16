@@ -282,19 +282,19 @@ function control(field, id) {
     el("p", { id: `${id}-note`, class: "hint", "data-hint": field.hint ?? "" }, field.hint ?? ""));
 }
 
-function buildForm(fields) {
+function buildForm(fields, into = $("fields"), prefix = "field") {
   let left = fields;
   for (const [title, names] of GROUPS) {
     const own = names ? names.map((n) => left.find((f) => f.name === n)).filter(Boolean) : left;
     left = left.filter((f) => !own.includes(f));
-    const boxes = own.map((field) => control(field, `field-${fields.indexOf(field)}`));
-    $("fields").append(el("fieldset", {}, el("legend", {}, title), el("div", { class: "fields" }, ...boxes)));
+    const boxes = own.map((field) => control(field, `${prefix}-${fields.indexOf(field)}`));
+    into.append(el("fieldset", {}, el("legend", {}, title), el("div", { class: "fields" }, ...boxes)));
   }
 }
 
-function markErrors(errors) {
+function markErrors(errors, form = $("form")) {
   let first;
-  for (const input of $("form").elements) {
+  for (const input of form.elements) {
     if (!input.name) continue;
     const message = errors[input.name];
     const note = $(`${input.id}-note`);
@@ -309,10 +309,12 @@ function markErrors(errors) {
   first?.focus();
 }
 
+// A score that would look equal to the threshold gets one more decimal, and so does the threshold.
+const places = (probability, threshold) => (percent(probability, 1) === percent(threshold, 1) ? 2 : 1);
+
 function showResult(reply) {
-  // A score that would look equal to the threshold gets one more decimal, and so does the threshold.
-  const close = percent(reply.probability, 1) === percent(reply.threshold, 1);
-  const digits = close ? 2 : 1;
+  const digits = places(reply.probability, reply.threshold);
+  const close = digits === 2;
   const place = percent(reply.probability, 1);
   count($("probability"), reply.probability, (share) => percent(share, digits));
   $("probability-said").textContent = percent(reply.probability, digits);
@@ -349,15 +351,20 @@ function clearResult() {
   $("pin").hidden = true;
 }
 
-async function score(event) {
-  event.preventDefault();
+function read(form) {
   const values = {};
-  for (const input of $("form").elements) {
+  for (const input of form.elements) {
     if (!input.name) continue;
     // A number box reports "" for text such as "1e", so send it as bad input, not as blank.
     if (input.validity.badInput) values[input.name] = "not a number";
     else values[input.name] = input.value === "" ? null : input.type === "number" ? Number(input.value) : input.value;
   }
+  return values;
+}
+
+async function score(event) {
+  event.preventDefault();
+  const values = read($("form"));
   const button = $("form").querySelector("button");
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
@@ -405,6 +412,7 @@ async function start() {
     showData(eda);
     showModels(metrics);
     buildForm(fields);
+    startClients(fields);
     $("threshold-mark").style.left = percent(metrics.threshold, 1);
     $("zone").style.left = percent(metrics.threshold, 1);
     $("threshold-note").textContent =

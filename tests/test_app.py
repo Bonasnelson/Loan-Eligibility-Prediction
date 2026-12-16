@@ -12,13 +12,18 @@ from tests.test_model import table
 
 
 @pytest.fixture(scope="module")
-def client(tmp_path_factory):
+def models(tmp_path_factory):
     folder = tmp_path_factory.mktemp("models")
     df = table()
     model = pipeline(LogisticRegression()).fit(df[NUMERIC + CATEGORICAL], df[TARGET])
     eda = {"categories": dict.fromkeys(CATEGORICAL, ["x", "y"]), "steps": {"raw": 2, "after": 1}}
     joblib.dump({"model": model, "threshold": 0.3, "metrics": {}, "eda": eda}, folder / "model.joblib")
-    return create_app(folder).test_client()
+    return folder
+
+
+@pytest.fixture(scope="module")
+def client(models):
+    return create_app(models, models / "clients.db").test_client()
 
 
 def applicant(**changes):

@@ -1,10 +1,14 @@
 """Local web app.  python app.py  then open http://127.0.0.1:5000"""
+import re
+import unicodedata
+from datetime import datetime, timezone
 from pathlib import Path
 
 import joblib
 import pandas as pd
 from flask import Flask, jsonify, request
 
+from loan import clients
 from loan.data import LIMITS, ROOT
 from loan.model import CATEGORICAL, NUMERIC
 
@@ -29,6 +33,13 @@ CHOICES = {
     "Home Ownership": ("Home ownership", False),
     "Purpose": ("Purpose", False),
 }
+# client's detail: (longest, pattern it must match, what to say when it does not)
+CONTACT = {
+    "name": (100, r".+", "Enter a name of up to 100 characters"),
+    "phone": (30, r"(?=.*\d)[\d +().-]+", "Use digits, spaces and + ( ) . - only, up to 30 characters"),
+    "email": (254, r"[^\s@]+@[^\s@]+", "Enter an email address such as name@example.com"),
+}
+LARGEST_ID = 2**63 - 1  # the largest number SQLite holds
 
 
 def form_fields(categories: dict) -> list[dict]:
@@ -64,8 +75,38 @@ def check(values: dict, fields: list[dict]) -> tuple[dict, dict]:
         errors[name] = "Unknown field"
     return row, errors
 
+def check_contact(values: dict) -> tuple[dict, dict]:
+    """Like check(), for a client's name, phone and email. Only the name is required."""
+    row, errors = {}, {}
+    for name, (longest, pattern, message) in CONTACT.items():
+        value = values.get(name)
+        value = "" if value is None else value
+        if isinstance(value, str):
+            value = value.strip()
+        if value == "":
+            row[name] = ""
+            if name == "name":
+                errors[name] = "Required"
+        # Control characters, and half characters that cannot be stored, are refused.
+        elif (not isinstance(value, str) or len(value) > longest
+              or any(unicodedata.category(c) in ("Cc", "Cs") for c in value)
+              or not re.fullmatch(pattern, value, re.ASCII)):
+            errors[name] = message
+        else:
+            row[name] = value
+    return row, errors
 
-def create_app(folder: Path = ROOT / "models") -> Flask:
+
+def sent_object() -> dict | None:
+    """The body as a JSON object. Anything not sent as JSON is refused, so other sites cannot post here."""
+    try:
+        values = request.get_json(silent=True)
+    except RecursionError:  # thousands of nested brackets; silent=True does not cover it
+        return None
+    return values if isinstance(values, dict) else None
+
+
+def create_app(folder: Path = ROOT / "models", database: Path = ROOT / "instance" / "clients.db") -> Flask:
     app = Flask(__name__, static_folder=str(ROOT / "web"), static_url_path="")
     app.config.update(MAX_CONTENT_LENGTH=10_000, TRUSTED_HOSTS=["127.0.0.1", "localhost"])
     app.json.sort_keys = False  # the cleaning steps must stay in order
@@ -79,6 +120,36 @@ def create_app(folder: Path = ROOT / "models") -> Flask:
         saved = None
 
     not_ready = ({"message": "No model yet. Run python train.py"}, 503)
+    not_an_object = ({"message": "Send the form as a JSON object"}, 400)
+    gone = ({"message": "That client is no longer saved"}, 404)
+
+    def score(row: dict) -> dict:
+        frame = pd.DataFrame([row], columns=NUMERIC + CATEGORICAL).astype(dict.fromkeys(NUMERIC, float))
+        probability = float(saved["model"].predict_proba(frame)[0, 1])
+        return {"probability": probability, "threshold": saved["threshold"],
+                "higher_risk": probability >= saved["threshold"]}
+
+    def save(client_id: int | None = None):
+        """Add a client, or change one. The score is always worked out here, never taken from the page."""
+        if saved is None:
+            return not_ready
+        values = sent_object()
+        if values is None:
+            return not_an_object
+        contact, errors = check_contact(values)
+        answers = values.get("answers")
+        loan, loan_errors = check(answers if isinstance(answers, dict) else {}, fields)
+        unknown = dict.fromkeys(set(values) - {*CONTACT, "answers"}, "Unknown field")
+        errors = errors | loan_errors | unknown
+        if errors:
+            return {"message": "Check the marked fields", "errors": errors}, 400
+        record = contact | {"answers": loan} | score(loan)
+        record["scored_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        if client_id is None:
+            return {"id": clients.add(database, record)} | record, 201
+        if not clients.update(database, client_id, record):
+            return gone
+        return {"id": client_id} | record
 
     @app.get("/")
     def index():
@@ -94,19 +165,29 @@ def create_app(folder: Path = ROOT / "models") -> Flask:
     def predict():
         if saved is None:
             return not_ready
-        try:
-            values = request.get_json(silent=True)
-        except RecursionError:  # thousands of nested brackets; silent=True does not cover it
-            values = None
-        if not isinstance(values, dict):
-            return {"message": "Send the form as a JSON object"}, 400
+        values = sent_object()
+        if values is None:
+            return not_an_object
         row, errors = check(values, fields)
         if errors:
             return {"message": "Check the marked fields", "errors": errors}, 400
-        frame = pd.DataFrame([row], columns=NUMERIC + CATEGORICAL).astype(dict.fromkeys(NUMERIC, float))
-        probability = float(saved["model"].predict_proba(frame)[0, 1])
-        return {"probability": probability, "threshold": saved["threshold"],
-                "higher_risk": probability >= saved["threshold"]}
+        return score(row)
+
+    @app.get("/api/clients")
+    def list_clients():
+        return {"clients": clients.every(database)}
+
+    @app.post("/api/clients")
+    def add_client():
+        return save()
+
+    @app.put(f"/api/clients/<int(max={LARGEST_ID}):client_id>")
+    def change_client(client_id):
+        return save(client_id)
+
+    @app.delete(f"/api/clients/<int(max={LARGEST_ID}):client_id>")
+    def remove_client(client_id):
+        return {} if clients.delete(database, client_id) else gone
 
     @app.after_request
     def headers(response):
