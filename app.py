@@ -2,11 +2,12 @@
 import re
 import unicodedata
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 
 import joblib
 import pandas as pd
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 
 from loan import clients
 from loan.data import LIMITS, ROOT
@@ -40,6 +41,14 @@ CONTACT = {
     "email": (254, r"[^\s@]+@[^\s@]+", "Enter an email address such as name@example.com"),
 }
 LARGEST_ID = 2**63 - 1  # the largest number SQLite holds
+# page: (address, name in the top bar), in the bar's order
+PAGES = {
+    "overview": ("/", "Overview"),
+    "data": ("/data", "Data"),
+    "models": ("/models", "Models"),
+    "score": ("/score", "Score"),
+    "clients": ("/clients", "Clients"),
+}
 
 
 def form_fields(categories: dict) -> list[dict]:
@@ -151,9 +160,8 @@ def create_app(folder: Path = ROOT / "models", database: Path = ROOT / "instance
             return gone
         return {"id": client_id} | record
 
-    @app.get("/")
-    def index():
-        return app.send_static_file("index.html")
+    for page, (path, _) in PAGES.items():
+        app.add_url_rule(path, page, partial(render_template, f"{page}.html", page=page, pages=PAGES))
 
     @app.get("/api/report")
     def report():

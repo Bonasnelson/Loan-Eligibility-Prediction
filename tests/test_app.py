@@ -31,6 +31,21 @@ def applicant(**changes):
     return values | dict.fromkeys(CATEGORICAL, "x") | changes
 
 
+@pytest.mark.parametrize("path, own", [
+    ("/", "ladder"), ("/data", "factors"), ("/models", "roc"), ("/score", "form"), ("/clients", "client-form"),
+])
+def test_each_page_holds_only_its_own_part(client, path, own):
+    html = client.get(path).get_data(as_text=True)
+
+    assert f'id="{own}"' in html
+    assert html.count("<h1") == 1
+    for tag in ("section", "div", "form"):
+        assert html.count(f"<{tag}") == html.count(f"</{tag}>")
+    assert f'href="{path}" aria-current="page"' in html
+    others = {"ladder", "factors", "roc", "form", "client-form"} - {own}
+    assert not [other for other in others if f'id="{other}"' in html]
+
+
 def test_valid_applicant_gets_probability_and_decision(client):
     reply = client.post("/api/predict", json=applicant()).get_json()
 

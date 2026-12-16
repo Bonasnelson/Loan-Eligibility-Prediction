@@ -98,7 +98,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pytest -q   # tests
 ```
 
-The page shows the data, the model comparison, a form that scores one applicant and a list of clients. It listens on this computer only, has no user accounts and does not log what is typed into its forms.
+The site has five pages: Overview, Data, Models, Score (one applicant, nothing stored) and Clients. It listens on this computer only, has no user accounts and does not log what is typed into its forms.
 
 ## Clients
 

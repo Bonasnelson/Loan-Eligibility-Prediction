@@ -38,7 +38,7 @@ Out: any active schedule, deployment, user accounts, commits and pushes (unless 
 - Moments: the ROC chart, and the applicant result on a score scale.
 - Signature: the decision threshold mark, the same on the score scale and the ROC chart.
 
-One page, three sections: Data, Models, Score an applicant.
+Five pages (changed 2026-12-16 from one page): Overview, Data, Models, Score, Clients. Flask templates in `templates/`, styles and scripts in `web/`.
 
 ## Phases
 | Phase | Deliverable | Verified by | Status |

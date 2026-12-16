@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block scripts %}
+  <!-- clients.js first: app.js calls into it once the report has loaded. -->
+  <script src="/clients.js" defer></script>
+{% endblock %}
+{% block content %}
+  <div class="wrap">
+    <section aria-labelledby="clients-title">
+      <h1 id="clients-title">Clients</h1>
+      <p class="lead">Kept on this computer in a file that is not encrypted. Use made-up details only</p>
+      <div class="toolbar">
+        <div class="field">
+          <label for="client-search">Find a client by name, phone or email</label>
+          <input id="client-search" type="search" autocomplete="off">
+        </div>
+        <button type="button" id="client-add">Add client</button>
+      </div>
+      <p class="said" id="client-said" role="status"></p>
+      <form id="client-form" class="panel" novalidate autocomplete="off" aria-labelledby="client-form-title" hidden>
+        <h2 id="client-form-title">New client</h2>
+        <fieldset>
+          <legend>Contact</legend>
+          <div class="fields">
+            <div class="field">
+              <label for="client-name">Name</label>
+              <input id="client-name" name="name" maxlength="100" aria-describedby="client-name-note">
+              <p class="hint" id="client-name-note" data-hint=""></p>
+            </div>
+            <div class="field">
+              <label for="client-phone">Phone (optional)</label>
+              <input id="client-phone" name="phone" type="tel" maxlength="30" aria-describedby="client-phone-note">
+              <p class="hint" id="client-phone-note" data-hint=""></p>
+            </div>
+            <div class="field">
+              <label for="client-email">Email (optional)</label>
+              <input id="client-email" name="email" type="email" maxlength="254" aria-describedby="client-email-note">
+              <p class="hint" id="client-email-note" data-hint=""></p>
+            </div>
+          </div>
+        </fieldset>
+        <div id="client-fields"></div>
+        <div class="buttons">
+          <button type="submit">Save and score</button>
+          <button type="button" class="plain" id="client-cancel">Cancel</button>
+        </div>
+        <p class="error" id="client-error" role="alert"></p>
+      </form>
+      <p class="muted" id="client-empty" role="status">Loading clients</p>
+      <ul class="clients" id="client-list"></ul>
+    </section>
+  </div>
+{% endblock %}

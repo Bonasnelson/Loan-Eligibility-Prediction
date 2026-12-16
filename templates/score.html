@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="wrap">
+    <section aria-labelledby="score-title">
+      <h1 id="score-title">Score an applicant</h1>
+      <p class="lead">Uses the saved model. What you type is not stored</p>
+      <div class="split">
+        <form id="form" class="panel" novalidate>
+          <div id="fields"></div>
+          <button type="submit">Score applicant</button>
+          <p class="error" id="form-error" role="alert"></p>
+        </form>
+        <div class="result panel" id="result" aria-live="polite">
+          <h2>Chance of charge-off</h2>
+          <p class="big" id="probability" aria-hidden="true">–</p>
+          <span class="sr-only" id="probability-said"></span>
+          <p id="verdict">Fill in the form to score an applicant</p>
+          <div class="scale" aria-hidden="true">
+            <span class="zone" id="zone"></span>
+            <span class="threshold" id="threshold-mark"></span>
+            <span class="pin" id="pin" hidden></span>
+          </div>
+          <div class="ends" aria-hidden="true"><span>0%</span><span>100%</span></div>
+          <p class="muted" id="threshold-note"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+{% endblock %}

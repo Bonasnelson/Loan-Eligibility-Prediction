@@ -13,7 +13,7 @@
 - Opening band: cover #152340, cover text #c5cfe3, columns #5f79ab and #a9c6ff, white lines.
 - Type: Sitka Heading for headings and large figures, Segoe UI for the rest.
   Weights 400 and 600. Sizes 12, 14, 16, 20, 28, 36, 48, 64. Tabular figures.
-- Space: 4px grid (6 between chart columns). Sections 80 apart.
+- Space: 4px grid (6 between chart columns). 40 above a page's title. One page per top-bar link; the current one is underlined.
 - Radius: 8 for controls, 12 for panels. One soft shadow, under the summary line.
 - Motion: one curve (--ease). The opening builds once; other graphics draw when scrolled to;
   figures and the score count up; controls answer hover and press. After the opening, only

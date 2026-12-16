@@ -79,7 +79,7 @@ function showData(eda) {
   const groups = Object.keys(FACTORS).flatMap((key) => eda[key]);
   const largest = Math.max(...groups.map((g) => g.charged_off));
   for (const [key, title] of Object.entries(FACTORS)) {
-    const card = el("div", { class: "factor" }, el("h4", {}, title));
+    const card = el("div", { class: "factor" }, el("h3", {}, title));
     for (const [i, group] of eda[key].entries()) {
       const fill = el("div", { class: "fill" });
       fill.style.setProperty("--i", i);
@@ -124,19 +124,6 @@ function showLadder(groups, threshold) {
     item.style.setProperty("--i", i);
     $("ladder").append(item);
   });
-}
-
-// Marks the section being read in the top bar.
-function followSections() {
-  const links = [...document.querySelectorAll("nav a")];
-  const seen = new IntersectionObserver((entries) => {
-    for (const { target, isIntersecting } of entries) {
-      const link = links.find((a) => a.hash === `#${target.id}`);
-      if (isIntersecting) link.setAttribute("aria-current", "location");
-      else link.removeAttribute("aria-current");
-    }
-  }, { rootMargin: "-40% 0px -59% 0px" });
-  for (const section of document.querySelectorAll("section")) seen.observe(section);
 }
 
 const SIZE = 448;
@@ -389,48 +376,63 @@ async function score(event) {
   }
 }
 
+function showOverview(metrics, eda) {
+  const h = metrics.holdout;
+  for (const [label, value, format, detail] of [
+    ["Loans used", eda.steps["after outliers"], (v) => Math.round(v).toLocaleString()],
+    ["Charged off", eda.charged_off, (v) => percent(v, 1)],
+    ["ROC AUC on held-back loans", h.roc_auc, (v) => v.toFixed(3),
+      `95% interval ${range(h.roc_auc_95, (v) => v.toFixed(3))}, ${h.loans.toLocaleString()}\u00a0loans`],
+    ["Threshold", metrics.threshold, (v) => percent(v, 1)],
+  ]) {
+    const number = el("dd", {});
+    const figure = el("div", {}, el("dt", {}, label), number);
+    count(number, value, format);
+    if (detail) figure.append(el("dd", { class: "detail" }, detail));
+    $("figures").append(figure);
+  }
+  showLadder(metrics.calibration, metrics.threshold);
+}
+
+function startScore({ threshold }, fields) {
+  buildForm(fields);
+  $("threshold-mark").style.left = percent(threshold, 1);
+  $("zone").style.left = percent(threshold, 1);
+  $("threshold-note").textContent =
+    `The double line marks the threshold, ${percent(threshold, 1)}. It was set on training loans.`;
+  $("form").addEventListener("submit", score);
+  $("form").addEventListener("input", clearResult);
+}
+
 async function start() {
   try {
     const { response, reply: report } = await ask("/api/report");
     if (!response.ok) throw new Error(report.message);
     const { metrics, eda, fields } = report;
-    const h = metrics.holdout;
-    for (const [label, value, format, detail] of [
-      ["Loans used", eda.steps["after outliers"], (v) => Math.round(v).toLocaleString()],
-      ["Charged off", eda.charged_off, (v) => percent(v, 1)],
-      ["ROC AUC on held-back loans", h.roc_auc, (v) => v.toFixed(3),
-        `95% interval ${range(h.roc_auc_95, (v) => v.toFixed(3))}, ${h.loans.toLocaleString()}\u00a0loans`],
-      ["Threshold", metrics.threshold, (v) => percent(v, 1)],
-    ]) {
-      const number = el("dd", {});
-      const figure = el("div", {}, el("dt", {}, label), number);
-      count(number, value, format);
-      if (detail) figure.append(el("dd", { class: "detail" }, detail));
-      $("figures").append(figure);
-    }
-    showLadder(metrics.calibration, metrics.threshold);
-    showData(eda);
-    showModels(metrics);
-    buildForm(fields);
-    startClients(fields);
-    $("threshold-mark").style.left = percent(metrics.threshold, 1);
-    $("zone").style.left = percent(metrics.threshold, 1);
-    $("threshold-note").textContent =
-      `The double line marks the threshold, ${percent(metrics.threshold, 1)}. It was set on training loans.`;
-    $("form").addEventListener("submit", score);
-    $("form").addEventListener("input", clearResult);
+    // Each page holds only its own part of the report.
+    if ($("figures")) showOverview(metrics, eda);
+    if ($("factors")) showData(eda);
+    if ($("roc")) showModels(metrics);
+    if ($("form")) startScore(metrics, fields);
+    if ($("client-form")) startClients(fields);
     $("status").hidden = true;
     $("content").hidden = false;
-    followSections();
-    // getElementById, not querySelector: the address bar can hold anything.
-    $(location.hash.slice(1))?.scrollIntoView();
   } catch (error) {
     $("status").removeAttribute("aria-busy");
     $("status").textContent = `Could not load the report. ${error.message}`;
   }
 }
 
-$("pause").addEventListener("click", () =>
-  $("pause").setAttribute("aria-pressed", document.documentElement.classList.toggle("still")));
+// Remembered, so a paused background stays paused on the next page.
+function setStill(still) {
+  document.documentElement.classList.toggle("still", still);
+  $("pause").setAttribute("aria-pressed", still);
+}
+setStill(localStorage.getItem("still") === "true");
+$("pause").addEventListener("click", () => {
+  const still = !document.documentElement.classList.contains("still");
+  localStorage.setItem("still", still);
+  setStill(still);
+});
 
 start();

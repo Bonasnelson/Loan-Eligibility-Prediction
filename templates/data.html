@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="wrap">
+    <section aria-labelledby="data-title">
+      <h1 id="data-title">Data</h1>
+      <p class="lead">What goes with charge-off, and how the file was cleaned</p>
+      <div class="panel">
+        <h2>Share of loans charged off</h2>
+        <p class="muted small" id="average-note"></p>
+        <div class="factors" id="factors"></div>
+      </div>
+      <h2>Cleaning</h2>
+      <table class="ledger" id="cleaning">
+        <thead><tr><th scope="col">Step</th><th scope="col">Loans left</th><th scope="col">Share of the file</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </div>
+{% endblock %}

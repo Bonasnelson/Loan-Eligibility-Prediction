@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Will this loan be repaid or charged off</h1>
+        <p class="note">A demo built on past loans that were approved. It says nothing about applicants who were rejected, and it is not for real lending decisions.</p>
+        <div class="actions">
+          <a class="action" href="/score">Score an applicant</a>
+          <a class="action quiet" href="/models">See how it was tested</a>
+        </div>
+      </div>
+      <figure class="ladder">
+        <figcaption>Training loans ranked by the model's expected risk in ten equal groups, with the share of each group that was charged off</figcaption>
+        <ol id="ladder"></ol>
+        <div class="ends"><span>Lowest risk</span><span>Highest risk</span></div>
+        <p class="legend">
+          <span><i class="key-expected" aria-hidden="true"></i>What the model expected</span>
+          <span><i class="key-threshold" aria-hidden="true"></i>About where the threshold falls</span>
+        </p>
+      </figure>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <dl class="figures" id="figures"></dl>
+  </div>
+{% endblock %}

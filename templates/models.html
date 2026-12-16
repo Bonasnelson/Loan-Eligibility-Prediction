@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="wrap">
+    <section aria-labelledby="models-title">
+      <h1 id="models-title">Models</h1>
+      <p class="lead">Four models, each trained with and without SMOTE</p>
+      <div class="split">
+        <figure class="panel">
+          <figcaption id="roc-caption">Charge-offs caught against good loans wrongly flagged, on training loans</figcaption>
+          <div class="chart" id="roc"></div>
+          <p class="readout" id="readout">Point at or tap the chart to compare the models</p>
+          <details>
+            <summary>Curve values</summary>
+            <table class="ledger" id="roc-table"><thead></thead><tbody></tbody></table>
+          </details>
+        </figure>
+        <div>
+          <table class="ledger" id="model-table">
+            <thead><tr><th scope="col">ROC AUC by model</th><th scope="col">Without SMOTE</th><th scope="col">With SMOTE</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="muted small">SMOTE adds made-up charged-off loans while training, until both outcomes are equal in number. The ± is the spread across 5 folds of the training loans.</p>
+          <h2 id="holdout-title">On loans held back</h2>
+          <p id="holdout-summary"></p>
+          <table class="ledger confusion" id="confusion">
+            <thead><tr><th scope="col">What happened</th><th scope="col">Lower risk</th><th scope="col">Higher risk</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+{% endblock %}

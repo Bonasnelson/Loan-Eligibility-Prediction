@@ -163,6 +163,8 @@ function startClients(fields) {
   buildForm(fields, $("client-fields"), "client-field");
   form.addEventListener("submit", saveClient);
   form.addEventListener("input", () => (dirty = true));
+  // Another page is a full load, so leaving would lose what was typed.
+  addEventListener("beforeunload", (event) => dirty && event.preventDefault());
   $("client-add").addEventListener("click", () => openClient(null));
   $("client-cancel").addEventListener("click", () => {
     const back = editing;
