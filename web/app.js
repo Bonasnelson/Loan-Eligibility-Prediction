@@ -75,21 +75,45 @@ const STEPS = {
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
+// One tab stop for a set of marks: arrows move along it, and hover, tap or focus shows a mark's words.
+function explore(marks, readout) {
+  marks.forEach((mark, i) => {
+    mark.tabIndex = i ? -1 : 0;
+    const show = () => (readout.textContent = mark.getAttribute("aria-label"));
+    mark.addEventListener("pointerenter", show);
+    mark.addEventListener("focus", () => {
+      for (const other of marks) other.tabIndex = other === mark ? 0 : -1;
+      show();
+    });
+    mark.addEventListener("keydown", (event) => {
+      const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: marks.length - 1 }[event.key];
+      if (to === undefined || event.altKey || event.ctrlKey || event.metaKey) return; // leave shortcuts such as Back alone
+      event.preventDefault();
+      marks[Math.min(marks.length - 1, Math.max(0, to))].focus();
+    });
+  });
+}
+
 function showData(eda) {
   const groups = Object.keys(FACTORS).flatMap((key) => eda[key]);
   const largest = Math.max(...groups.map((g) => g.charged_off));
   for (const [key, title] of Object.entries(FACTORS)) {
     const card = el("div", { class: "factor" }, el("h3", {}, title));
+    const rows = [];
     for (const [i, group] of eda[key].entries()) {
       const fill = el("div", { class: "fill" });
       fill.style.setProperty("--i", i);
       fill.style.width = percent(group.charged_off / largest, 1);
       const average = el("span", { class: "average" });
       average.style.left = percent(eda.charged_off / largest, 1);
-      card.append(el("div", { class: "row", title: `${group.loans.toLocaleString()} loans` },
-        el("span", {}, group.group === "missing" ? "Not recorded" : capital(group.group)), el("div", { class: "track" }, fill, average),
-        el("span", {}, percent(group.charged_off))));
+      const label = group.group === "missing" ? "Not recorded" : capital(group.group);
+      const words = `${label}: ${percent(group.charged_off)} of ${group.loans.toLocaleString()} loans charged off`;
+      rows.push(el("div", { class: "row", role: "img", "aria-label": words },
+        el("span", {}, label), el("div", { class: "track" }, fill, average), el("span", {}, percent(group.charged_off))));
     }
+    const picked = el("p", { class: "picked muted", "aria-hidden": "true" }, "Point at, tap or tab to a row");
+    card.append(...rows, picked);
+    explore(rows, picked);
     $("factors").append(card);
     reveal(card);
   }
@@ -118,12 +142,13 @@ function showLadder(groups, threshold) {
     value.style.bottom = `calc(${height(Math.max(group.observed, group.predicted))} + 4px)`;
     const words = `Group ${i + 1} of ${groups.length}: ${percent(group.observed)} of ` +
       `${group.loans.toLocaleString()} loans charged off, ${percent(group.predicted)} expected`;
-    const item = el("li", { "aria-label": words, title: words }, column, expected, value);
+    const item = el("li", { "aria-label": words }, column, expected, value);
     if (i >= cut && cut >= 0) item.classList.add("over");
     if (i === cut && cut > 0) item.classList.add("cut");
     item.style.setProperty("--i", i);
     $("ladder").append(item);
   });
+  explore([...$("ladder").children], $("picked"));
 }
 
 const SIZE = 448;
@@ -133,8 +158,9 @@ const y = (share) => PLOT.top + (1 - share) * PLOT.side;
 const DASHES = ["", "6 4", "2 3", "10 3 2 3"];
 
 function drawRoc(metrics) {
-  const chart = svg("svg", { viewBox: `0 0 ${SIZE} ${SIZE}`, role: "img",
-    "aria-label": "ROC curves for each model. The table beside the chart gives the same comparison in numbers." });
+  const chart = svg("svg", { viewBox: `0 0 ${SIZE} ${SIZE}`, // A slider, so that a screen reader hands the arrow keys to the chart and reads what they show.
+    role: "slider", tabindex: 0, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": 0,
+    "aria-label": "ROC curves: good loans wrongly flagged. Arrow keys compare the models; the table below gives the same in numbers." });
   for (const tick of [0, 0.25, 0.5, 0.75, 1]) {
     chart.append(
       svg("line", { class: "grid", x1: x(0), x2: x(1), y1: y(tick), y2: y(tick) }),
@@ -160,7 +186,7 @@ function drawRoc(metrics) {
     return path;
   });
 
-  // Same double rule as on the applicant's score scale.
+  // Same double rule as on the applicant's score dial.
   const [fpr, tpr] = metrics.threshold_point;
   const point = svg("g", { class: "threshold-point" });
   chart.append(point);
@@ -174,10 +200,9 @@ function drawRoc(metrics) {
   const dots = metrics.models.map((model) => svg("circle", {
     class: model.name === metrics.chosen ? "dot chosen" : "dot", r: 4, visibility: "hidden" }));
   chart.append(...dots);
-  const compare = (event) => {
-    const box = chart.getBoundingClientRect();
-    const share = ((event.clientX - box.left) * SIZE / box.width - PLOT.left) / PLOT.side;
-    const at = Math.round(Math.min(1, Math.max(0, share)) * 100);
+  let at = 0;
+  const compare = (share) => {
+    at = Math.round(Math.min(100, Math.max(0, share)));
     cross.setAttribute("x1", x(at / 100));
     cross.setAttribute("x2", x(at / 100));
     cross.setAttribute("visibility", "visible");
@@ -188,9 +213,21 @@ function drawRoc(metrics) {
     });
     $("readout").textContent = [`Flagging ${at}% of good loans catches`,
       ...metrics.models.map((m) => `${percent(m.roc[at][1])}  ${m.name}`)].join("\n");
+    chart.setAttribute("aria-valuenow", at);
+    chart.setAttribute("aria-valuetext", $("readout").textContent);
   };
-  chart.addEventListener("pointermove", compare);
-  chart.addEventListener("pointerdown", compare);
+  const pointed = (event) => {
+    const box = chart.getBoundingClientRect();
+    compare(100 * ((event.clientX - box.left) * SIZE / box.width - PLOT.left) / PLOT.side);
+  };
+  chart.addEventListener("pointermove", pointed);
+  chart.addEventListener("pointerdown", pointed);
+  chart.addEventListener("keydown", (event) => {
+    const to = { ArrowRight: at + 5, ArrowUp: at + 5, ArrowLeft: at - 5, ArrowDown: at - 5, Home: 0, End: 100 }[event.key];
+    if (to === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    compare(to);
+  });
   $("roc").append(chart);
   reveal($("roc"));
 
@@ -320,16 +357,14 @@ function reasonList(reasons) {
 function showResult(reply) {
   const digits = places(reply.probability, reply.threshold);
   const close = digits === 2;
-  const place = percent(reply.probability, 1);
   count($("probability"), reply.probability, (share) => percent(share, digits));
   $("probability-said").textContent = percent(reply.probability, digits);
   $("verdict").textContent = (reply.higher_risk
     ? "Higher risk: at or above the threshold"
     : "Lower risk: below the threshold") + (close ? ` of ${percent(reply.threshold, 2)}` : "");
-  $("pin").hidden = false;
-  $("pin").style.left = place;
+  $("arc").style.strokeDasharray = `${reply.probability * 100} 100`;
+  $("result").classList.toggle("high", reply.higher_risk);
   $("reasons").replaceChildren(el("h3", {}, "What moved this score"), reasonList(reply.reasons));
-  if (!calm.matches) $("pin").animate({ left: ["0%", place] }, { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" });
   $("result").classList.add("scored");
   // On a narrow screen the result sits below the form, out of view.
   if (matchMedia("(max-width: 860px)").matches) $("result").scrollIntoView({ block: "nearest" });
@@ -352,9 +387,9 @@ function clearResult() {
   stopCount($("probability"));
   $("probability").textContent = "–";
   $("probability-said").textContent = "";
-  $("result").classList.remove("scored");
+  $("result").classList.remove("scored", "high");
   $("verdict").textContent = "Fill in the form to score an applicant";
-  $("pin").hidden = true;
+  $("arc").style.strokeDasharray = "";
   $("reasons").replaceChildren();
 }
 
@@ -416,8 +451,8 @@ function showOverview(metrics, eda) {
 
 function startScore({ threshold }, fields) {
   buildForm(fields);
-  $("threshold-mark").style.left = percent(threshold, 1);
-  $("zone").style.left = percent(threshold, 1);
+  $("threshold-mark").setAttribute("transform", `rotate(${threshold * 180} 120 120)`);
+  $("zone").style.strokeDasharray = `0 ${threshold * 100} ${100 - threshold * 100} 100`;
   $("threshold-note").textContent =
     `The double line marks the threshold, ${percent(threshold, 1)}. It was set on training loans.`;
   $("form").addEventListener("submit", score);

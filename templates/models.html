@@ -1,14 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
-  <div class="wrap">
-    <section aria-labelledby="models-title">
+  <div class="band">
+    <div class="wrap">
       <h1 id="models-title">Models</h1>
       <p class="lead">Four models, each trained with and without SMOTE</p>
+    </div>
+  </div>
+
+  <div class="wrap lifted">
+    <section aria-labelledby="models-title">
       <div class="split">
         <figure class="panel">
           <figcaption id="roc-caption">Charge-offs caught against good loans wrongly flagged, on training loans</figcaption>
           <div class="chart" id="roc"></div>
-          <p class="readout" id="readout">Point at or tap the chart to compare the models</p>
+          <p class="readout" id="readout">Point at or tap the chart, or use the arrow keys, to compare the models</p>
           <details>
             <summary>Curve values</summary>
             <table class="ledger" id="roc-table"><thead></thead><tbody></tbody></table>

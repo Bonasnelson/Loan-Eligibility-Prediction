@@ -4,11 +4,16 @@
   <script src="/clients.js" defer></script>
 {% endblock %}
 {% block content %}
-  <div class="wrap">
-    <section aria-labelledby="clients-title">
+  <div class="band">
+    <div class="wrap">
       <h1 id="clients-title">Clients</h1>
       <p class="lead">Kept on this computer in a file that is not encrypted. Use made-up details only</p>
-      <div class="toolbar">
+    </div>
+  </div>
+
+  <div class="wrap lifted">
+    <section aria-labelledby="clients-title">
+      <div class="toolbar panel">
         <div class="field">
           <label for="client-search">Find a client by name, phone or email</label>
           <input id="client-search" type="search" autocomplete="off">

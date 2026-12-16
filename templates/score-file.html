@@ -2,11 +2,16 @@
 {% block title %}Score a file | {% endblock %}
 {% block scripts %}<script src="/file.js" defer></script>{% endblock %}
 {% block content %}
-  <div class="wrap">
-    <section aria-labelledby="file-title">
+  <div class="band">
+    <div class="wrap">
       <h1 id="file-title">Score a whole file</h1>
       <p class="lead">Upload a CSV of applicants and download a chance of charge-off for each. The file is not stored</p>
       <p><a class="more" href="/score">Score one applicant</a></p>
+    </div>
+  </div>
+
+  <div class="wrap lifted">
+    <section aria-labelledby="file-title">
       <form id="file-form" class="panel" novalidate>
         <div class="field">
           <label for="file">CSV file</label>

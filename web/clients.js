@@ -52,7 +52,8 @@ function clientRow(client) {
   return el("li", {},
     el("div", {}, el("strong", {}, client.name),
       ...[client.phone, client.email].filter(Boolean).map((text) => el("span", {}, text))),
-    el("div", {}, el("strong", {}, `${chance(client)} chance of charge-off`), el("span", {}, `${risk(client)}. Scored ${day}`)),
+    el("div", {}, el("strong", { class: client.higher_risk ? "chance high" : "chance" }, `${chance(client)} chance of charge-off`),
+      el("span", {}, `${risk(client)}. Scored ${day}`)),
     el("div", { class: "row-actions" }, why, edit, remove),
     reasons);
 }
