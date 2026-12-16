@@ -26,6 +26,8 @@
 - Touch targets at least 44px.
 - Secondary buttons are outlined; delete is the same with error-coloured text, and always asks first.
 - The client list is ruled rows that stack below 860px.
+- Reasons for a score are ruled rows with a short bar, its length the size of the effect: accent
+  when it raised the risk, grey when it lowered it, and always said in words too.
 - Up to 560px wide the name scrolls away, leaving one fixed row of links and the pause button.
 
 ## Rules

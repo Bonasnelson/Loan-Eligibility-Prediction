@@ -30,6 +30,11 @@ def split(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.S
                             stratify=df[TARGET], random_state=SEED)
 
 
+def frame(rows: list[dict]) -> pd.DataFrame:
+    """Checked answers as the model expects them: None in a number column becomes NaN."""
+    return pd.DataFrame(rows, columns=NUMERIC + CATEGORICAL).astype(dict.fromkeys(NUMERIC, float))
+
+
 def none_to_nan(X: pd.DataFrame) -> pd.DataFrame:
     """The imputer only treats NaN as blank, but a form or JSON sends None."""
     return X.where(X.notna(), np.nan)

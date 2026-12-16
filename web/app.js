@@ -299,6 +299,24 @@ function markErrors(errors, form = $("form")) {
 // A score that would look equal to the threshold gets one more decimal, and so does the threshold.
 const places = (probability, threshold) => (percent(probability, 1) === percent(threshold, 1) ? 2 : 1);
 
+let labels = {}; // name of each question, filled in by start()
+
+// What moved a score, for the Score page and a client's "Why".
+function reasonList(reasons) {
+  if (!reasons) return el("p", { class: "muted" }, "The saved model cannot list reasons for a score");
+  const largest = Math.max(...reasons.map((reason) => Math.abs(reason.effect)));
+  const items = reasons.map(({ name, value, effect }) => {
+    const weight = el("span", { class: effect > 0 ? "weight up" : "weight", "aria-hidden": "true" });
+    weight.style.width = percent(Math.abs(effect) / largest);
+    return el("li", {},
+      el("span", {}, `${labels[name]}: ${value === null ? "not given" : value.toLocaleString()}`),
+      el("span", { class: "muted" }, effect > 0 ? "raised the risk" : "lowered the risk"),
+      weight);
+  });
+  return el("div", {}, el("ul", { class: "reasons" }, ...items), el("p", { class: "muted" },
+    "This shows what moved the model's score, not what causes a loan to fail. Do not give it to an applicant as a reason"));
+}
+
 function showResult(reply) {
   const digits = places(reply.probability, reply.threshold);
   const close = digits === 2;
@@ -310,6 +328,7 @@ function showResult(reply) {
     : "Lower risk: below the threshold") + (close ? ` of ${percent(reply.threshold, 2)}` : "");
   $("pin").hidden = false;
   $("pin").style.left = place;
+  $("reasons").replaceChildren(el("h3", {}, "What moved this score"), reasonList(reply.reasons));
   if (!calm.matches) $("pin").animate({ left: ["0%", place] }, { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" });
   $("result").classList.add("scored");
   // On a narrow screen the result sits below the form, out of view.
@@ -336,6 +355,7 @@ function clearResult() {
   $("result").classList.remove("scored");
   $("verdict").textContent = "Fill in the form to score an applicant";
   $("pin").hidden = true;
+  $("reasons").replaceChildren();
 }
 
 function read(form) {
@@ -409,6 +429,7 @@ async function start() {
     const { response, reply: report } = await ask("/api/report");
     if (!response.ok) throw new Error(report.message);
     const { metrics, eda, fields } = report;
+    labels = Object.fromEntries(fields.map((field) => [field.name, field.label]));
     // Each page holds only its own part of the report.
     if ($("figures")) showOverview(metrics, eda);
     if ($("factors")) showData(eda);

@@ -16,7 +16,34 @@ function say(text, failed = false) {
 const chance = (client) => percent(client.probability, places(client.probability, client.threshold));
 const risk = (client) => (client.higher_risk ? "Higher risk" : "Lower risk");
 
+// Opens or closes the reasons under a client. They are worked out again, not stored.
+async function toggleReasons(client, button, box) {
+  if (button.getAttribute("aria-busy")) return;
+  const open = box.hidden;
+  button.setAttribute("aria-expanded", open);
+  box.hidden = !open;
+  box.replaceChildren();
+  if (!open) return;
+  button.setAttribute("aria-busy", "true");
+  try {
+    const { response, reply } = await ask(`/api/clients/${client.id}/reasons`);
+    if (!response.ok) throw new Error(reply.message);
+    box.append(el("h3", {}, "What moved this score"), reasonList(reply.reasons));
+    if (Math.abs(reply.probability - client.probability) > 1e-6 || reply.higher_risk !== client.higher_risk) {
+      box.prepend(el("p", {}, `This now scores ${chance(reply)}, ${risk(reply).toLowerCase()}, unlike the row above: ` +
+        "the model or the saved answers have changed. Reload the page, then edit and save to update it"));
+    }
+  } catch (error) {
+    box.append(el("p", { class: "error" }, error.message));
+  } finally {
+    button.removeAttribute("aria-busy");
+  }
+}
+
 function clientRow(client) {
+  const why = el("button", { type: "button", class: "plain", "aria-label": `Why ${client.name} got this score`, "aria-expanded": "false" }, "Why");
+  const reasons = el("div", { class: "why", "aria-live": "polite", hidden: "" });
+  why.addEventListener("click", () => toggleReasons(client, why, reasons));
   const edit = el("button", { type: "button", class: "plain", "data-edit": client.id, "aria-label": `Edit ${client.name}` }, "Edit");
   const remove = el("button", { type: "button", class: "plain danger", "aria-label": `Delete ${client.name}` }, "Delete");
   edit.addEventListener("click", () => openClient(client));
@@ -26,15 +53,20 @@ function clientRow(client) {
     el("div", {}, el("strong", {}, client.name),
       ...[client.phone, client.email].filter(Boolean).map((text) => el("span", {}, text))),
     el("div", {}, el("strong", {}, `${chance(client)} chance of charge-off`), el("span", {}, `${risk(client)}. Scored ${day}`)),
-    el("div", { class: "row-actions" }, edit, remove));
+    el("div", { class: "row-actions" }, why, edit, remove),
+    reasons);
 }
+
+// Kept while the list is the same, so that searching leaves opened reasons open.
+const rows = new WeakMap();
+const rowFor = (client) => rows.get(client) ?? rows.set(client, clientRow(client)).get(client);
 
 function drawClients() {
   if (!clients) return;
   const typed = $("client-search").value.trim();
   const wanted = typed.toLowerCase();
   const shown = clients.filter((c) => [c.name, c.phone, c.email].some((text) => text.toLowerCase().includes(wanted)));
-  $("client-list").replaceChildren(...shown.map(clientRow));
+  $("client-list").replaceChildren(...shown.map(rowFor));
   $("client-empty").textContent = shown.length ? ""
     : clients.length ? `No client matches "${typed}"`
       : "No clients yet. Add one to keep their score here";

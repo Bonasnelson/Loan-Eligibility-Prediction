@@ -84,6 +84,20 @@ Out: saving rows as clients, reasons for each score, Excel files.
 
 Done 2026-12-16: tests, `credit_test.csv` scored, page tried in a headless browser, code and security review.
 
+## Explain each score (approved 2026-12-16)
+The loan officer sees which answers moved a score, on the Score page and for a saved client.
+
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| E1 | Explain a score | Five largest effects, each raised or lowered; with the model's start they add up to the score |
+| E2 | Saved clients | "Why" shows reasons from the loaded model and says when the score has changed since saving |
+| E3 | Honest | Says these are not causes and not reasons to give an applicant |
+| E4 | Usable | 390, 768 and 1440 px and keyboard; loading, error and no-reasons states |
+
+Design: `loan/explain.py` (XGBoost `pred_contribs`, no new dependency), `reasons` in `POST /api/predict`, `GET /api/clients/<id>/reasons`. Nothing new is stored.
+
+Out: reasons in the file results, other model types, printed reports.
+
 ## Reviews
 - Code review after each of phases 2 to 5; fix real findings first.
 - Security review after phase 5: input validation, localhost binding, debug off, safe output on the page, only own model files loaded.

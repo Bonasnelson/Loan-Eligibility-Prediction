@@ -6,12 +6,11 @@ from functools import partial
 from pathlib import Path
 
 import joblib
-import pandas as pd
 from flask import Flask, jsonify, render_template, request
 
-from loan import clients, files
+from loan import clients, explain, files
 from loan.data import LIMITS, ROOT
-from loan.model import CATEGORICAL, NUMERIC
+from loan.model import CATEGORICAL, NUMERIC, frame
 
 # name: (label, smallest, largest, may be left blank, hint)
 NUMBERS = {
@@ -135,13 +134,15 @@ def create_app(folder: Path = ROOT / "models", database: Path = ROOT / "instance
     gone = ({"message": "That client is no longer saved"}, 404)
 
     def chances(rows: list[dict]) -> list[float]:
-        frame = pd.DataFrame(rows, columns=NUMERIC + CATEGORICAL).astype(dict.fromkeys(NUMERIC, float))
-        return saved["model"].predict_proba(frame)[:, 1].tolist()
+        return saved["model"].predict_proba(frame(rows))[:, 1].tolist()
 
     def score(row: dict) -> dict:
         probability = chances([row])[0]
         return {"probability": probability, "threshold": saved["threshold"],
                 "higher_risk": probability >= saved["threshold"]}
+
+    def explained(row: dict) -> dict:
+        return score(row) | {"reasons": explain.reasons(saved["model"], row)}
 
     def save(client_id: int | None = None):
         """Add a client, or change one. The score is always worked out here, never taken from the page."""
@@ -187,7 +188,7 @@ def create_app(folder: Path = ROOT / "models", database: Path = ROOT / "instance
         row, errors = check(values, fields)
         if errors:
             return {"message": "Check the marked fields", "errors": errors}, 400
-        return score(row)
+        return explained(row)
 
     @app.post("/api/score-file")
     def score_upload():
@@ -242,6 +243,19 @@ def create_app(folder: Path = ROOT / "models", database: Path = ROOT / "instance
     @app.delete(f"/api/clients/<int(max={LARGEST_ID}):client_id>")
     def remove_client(client_id):
         return {} if clients.delete(database, client_id) else gone
+
+    @app.get(f"/api/clients/<int(max={LARGEST_ID}):client_id>/reasons")
+    def client_reasons(client_id):
+        if saved is None:
+            return not_ready
+        client = next((c for c in clients.every(database) if c["id"] == client_id), None)
+        if client is None:
+            return gone
+        # Checked again: retraining may have dropped a choice this client was saved with.
+        row, errors = check(client["answers"], fields)
+        if errors:
+            return {"message": "Some saved answers are no longer offered. Edit this client and save again"}, 409
+        return explained(row)
 
     @app.after_request
     def headers(response):

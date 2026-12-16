@@ -100,6 +100,10 @@ py -3.12 -m venv .venv
 
 The site has five pages: Overview, Data, Models, Score (one applicant, nothing stored) and Clients. It listens on this computer only, has no user accounts and does not log what is typed into its forms.
 
+## Why a score
+
+The Score page, and "Why" beside a saved client, list the five loan answers that moved the model's score most, each marked as raising or lowering the risk. They come from XGBoost's own breakdown of that one prediction. They show what the model used, not what causes a loan to fail, so they are not reasons to give an applicant. Only an XGBoost model trained without SMOTE has them. A client's reasons are worked out when asked, with the model the app has loaded.
+
 ## Scoring a whole file
 
 "Score a whole file", linked from the Score page, takes a CSV with the column names and wording of the Kaggle files and gives back a CSV with each row's chance of charge-off, or why it was not scored. It takes up to 5 MB and 20,000 rows, holds the file in memory only and copies nothing from it into the results except a plain Loan ID.

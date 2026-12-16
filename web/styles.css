@@ -201,11 +201,20 @@ button.plain:disabled { color: var(--muted); background: var(--paper); }
 #client-form .error { margin-bottom: 0; }
 .clients { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule-strong); }
 .clients:empty { display: none; }
-.clients li { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto; gap: 8px 24px; align-items: center; padding: 16px; background: var(--surface); border-bottom: 1px solid var(--rule); }
-.clients li > div { min-width: 0; overflow-wrap: anywhere; }
-.clients span { display: block; color: var(--muted); font-size: 14px; }
+.clients > li { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto; gap: 8px 24px; align-items: center; padding: 16px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.clients > li > div { min-width: 0; overflow-wrap: anywhere; }
+.clients > li > div > span { display: block; color: var(--muted); font-size: 14px; }
 .clients .row-actions { display: flex; gap: 8px; }
 .clients .row-actions button { padding: 0 16px; }
+
+.why { grid-column: 1 / -1; max-width: 560px; }
+.why h3, #reasons h3 { margin: 16px 0 0; font-size: 16px; }
+.reasons { margin: 0; padding: 0; list-style: none; }
+.reasons li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 0; font-size: 14px; overflow-wrap: anywhere; border-bottom: 1px solid var(--rule); }
+.reasons + p { font-size: 14px; }
+/* Bar length compares the reasons with each other. */
+.weight { grid-column: 1 / -1; height: 4px; background: var(--control); border-radius: 2px; }
+.weight.up { background: var(--accent); }
 
 .more { display: inline-flex; align-items: center; min-height: 44px; }
 #file-form { max-width: 640px; }
@@ -215,7 +224,7 @@ button.plain:disabled { color: var(--muted); background: var(--paper); }
 #columns { margin: 0; columns: 14em; }
 #refused td:last-child, #refused th:last-child { text-align: left; }
 
-.result { position: sticky; top: 80px; }
+.result { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; }
 .big { margin: 0; font: 400 64px/1.1 var(--display); }
 .result:not(.scored) .big { color: var(--muted); } /* a waiting dash, not a value */
 .result.scored #verdict { font-weight: 600; animation: enter 400ms var(--ease) 500ms backwards; }
@@ -286,8 +295,8 @@ details[open] table { animation: enter 300ms var(--ease); }
   .hero { padding: 32px 0 80px; }
   .hero .wrap, .split { grid-template-columns: minmax(0, 1fr); }
   .hero .wrap { gap: 40px; }
-  .result { position: static; }
-  .clients li { grid-template-columns: minmax(0, 1fr); }
+  .result { position: static; max-height: none; }
+  .clients > li { grid-template-columns: minmax(0, 1fr); }
   .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .figures div { padding: 12px 16px; }
   .figures div:nth-child(odd) { border-left: 0; }
