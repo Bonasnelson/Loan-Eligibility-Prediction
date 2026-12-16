@@ -100,6 +100,12 @@ py -3.12 -m venv .venv
 
 The site has five pages: Overview, Data, Models, Score (one applicant, nothing stored) and Clients. It listens on this computer only, has no user accounts and does not log what is typed into its forms.
 
+## Scoring a whole file
+
+"Score a whole file", linked from the Score page, takes a CSV with the column names and wording of the Kaggle files and gives back a CSV with each row's chance of charge-off, or why it was not scored. It takes up to 5 MB and 20,000 rows, holds the file in memory only and copies nothing from it into the results except a plain Loan ID.
+
+Of the 10,000 rows in `credit_test.csv`, 8,852 are scored. In 1,133 of the others the loan amount is the `99999999` placeholder; the model never trained on such rows.
+
 ## Clients
 
 A client has a name, an optional phone and email, the loan answers and their latest score. Clients can be added, searched, changed and deleted. Saving one scores it again, so a score stays as it was until the next save, even after retraining.

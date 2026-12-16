@@ -38,6 +38,19 @@ def load(path: Path = CSV) -> pd.DataFrame:
     return pd.read_csv(path)
 
 
+def tidy(df: pd.DataFrame) -> pd.DataFrame:
+    """Fixes that need only the row itself, so uploaded files get the same ones as the training data."""
+    df = df.copy()
+    # Both of these give away the target if left in: see README.md.
+    score = df["Credit Score"]
+    df["Credit Score"] = score.where(~(score > 850), score / 10)
+    amount = df["Current Loan Amount"]
+    df["Current Loan Amount"] = amount.where(amount != PLACEHOLDER_AMOUNT)
+    df["Home Ownership"] = df["Home Ownership"].replace("HaveMortgage", "Home Mortgage")
+    df["Purpose"] = df["Purpose"].str.lower().str.replace("_", " ")
+    return df
+
+
 def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
     """One row per loan, target as 1 = charged off, plus the row count after each step."""
     absent = sorted(set(COLUMNS) - set(raw.columns))
@@ -46,14 +59,9 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
     counts = {"raw": len(raw)}
     df = raw.dropna(how="all")
     counts["after empty rows"] = len(df)
-    df = df.drop_duplicates().copy()
+    df = df.drop_duplicates()
     counts["after exact duplicates"] = len(df)
-
-    # Both of these give away the target if left in: see README.md.
-    score = df["Credit Score"]
-    df["Credit Score"] = score.where(~(score > 850), score / 10)
-    amount = df["Current Loan Amount"]
-    df["Current Loan Amount"] = amount.where(amount != PLACEHOLDER_AMOUNT)
+    df = tidy(df)
 
     if df["Loan ID"].isna().any():
         raise ValueError(f"{df['Loan ID'].isna().sum()} rows have no Loan ID")
@@ -77,8 +85,6 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
     if not df["Customer ID"].is_unique:
         raise ValueError("A customer has several loans: split by Customer ID instead")
     df = df.drop(columns=["Loan ID", "Customer ID"])
-    df["Home Ownership"] = df["Home Ownership"].replace("HaveMortgage", "Home Mortgage")
-    df["Purpose"] = df["Purpose"].str.lower().str.replace("_", " ")
     df[TARGET] = df[TARGET].map(STATUSES).astype(int)
     return df.reset_index(drop=True), counts
 

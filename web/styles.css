@@ -70,12 +70,12 @@ h2 { font-size: 16px; font-weight: 600; margin: 32px 0 8px; }
 .note { max-width: 52ch; margin: 0; color: var(--cover-text); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 
-.action, button {
+.action, button, .download {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 24px;
   font: 600 16px var(--body); color: #fff; background: var(--accent);
   border: 1px solid transparent; border-radius: 8px; text-decoration: none; cursor: pointer; transition: background-color 120ms ease, transform 120ms var(--ease);
 }
-button:hover { background: #183c7c; }
+button:hover, .download:hover { background: #183c7c; }
 .action { color: var(--cover); background: #fff; }
 .action:hover { background: var(--cover-text); }
 .action.quiet { color: #fff; background: none; border-color: rgb(255 255 255 / 40%); }
@@ -192,6 +192,14 @@ button.plain:disabled { color: var(--muted); background: var(--paper); }
 .clients span { display: block; color: var(--muted); font-size: 14px; }
 .clients .row-actions { display: flex; gap: 8px; }
 .clients .row-actions button { padding: 0 16px; }
+
+.more { display: inline-flex; align-items: center; min-height: 44px; }
+#file-form { max-width: 640px; }
+#file-form .field input { height: auto; min-height: 44px; padding: 8px; }
+#file-form details { margin: 8px 0 16px; }
+#file-form .error { margin-bottom: 0; }
+#columns { margin: 0; columns: 14em; }
+#refused td:last-child, #refused th:last-child { text-align: left; }
 
 .result { position: sticky; top: 80px; }
 .big { margin: 0; font: 400 64px/1.1 var(--display); }

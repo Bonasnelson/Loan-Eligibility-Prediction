@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if page != "overview" %}{{ pages[page][1] }} | {% endif %}Loan repayment risk</title>
+  <title>{% block title %}{% if page != "overview" %}{{ pages[page][1] }} | {% endif %}{% endblock %}Loan repayment risk</title>
   <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/styles.css">
   {% block scripts %}{% endblock %}
@@ -15,7 +15,7 @@
     <span class="name">Loan repayment risk</span>
     <nav aria-label="Pages">
       {% for name, (path, label) in pages.items() %}
-      <a href="{{ path }}"{% if name == page %} aria-current="page"{% endif %}>{{ label }}</a>
+      <a href="{{ path }}"{% if name == page %} aria-current="{{ 'page' if path == request.path else 'true' }}"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
     <button type="button" class="pause" id="pause" aria-pressed="false" aria-label="Pause background motion" title="Pause background motion">

@@ -9,7 +9,7 @@ import joblib
 import pandas as pd
 from flask import Flask, jsonify, render_template, request
 
-from loan import clients
+from loan import clients, files
 from loan.data import LIMITS, ROOT
 from loan.model import CATEGORICAL, NUMERIC
 
@@ -41,6 +41,8 @@ CONTACT = {
     "email": (254, r"[^\s@]+@[^\s@]+", "Enter an email address such as name@example.com"),
 }
 LARGEST_ID = 2**63 - 1  # the largest number SQLite holds
+# check()'s messages, reworded for a results file
+IN_A_FILE = {"Required": "Missing", "Choose one of the listed options": "Not a known value"}
 # page: (address, name in the top bar), in the bar's order
 PAGES = {
     "overview": ("/", "Overview"),
@@ -132,9 +134,12 @@ def create_app(folder: Path = ROOT / "models", database: Path = ROOT / "instance
     not_an_object = ({"message": "Send the form as a JSON object"}, 400)
     gone = ({"message": "That client is no longer saved"}, 404)
 
+    def chances(rows: list[dict]) -> list[float]:
+        frame = pd.DataFrame(rows, columns=NUMERIC + CATEGORICAL).astype(dict.fromkeys(NUMERIC, float))
+        return saved["model"].predict_proba(frame)[:, 1].tolist()
+
     def score(row: dict) -> dict:
-        frame = pd.DataFrame([row], columns=NUMERIC + CATEGORICAL).astype(dict.fromkeys(NUMERIC, float))
-        probability = float(saved["model"].predict_proba(frame)[0, 1])
+        probability = chances([row])[0]
         return {"probability": probability, "threshold": saved["threshold"],
                 "higher_risk": probability >= saved["threshold"]}
 
@@ -162,6 +167,9 @@ def create_app(folder: Path = ROOT / "models", database: Path = ROOT / "instance
 
     for page, (path, _) in PAGES.items():
         app.add_url_rule(path, page, partial(render_template, f"{page}.html", page=page, pages=PAGES))
+    # Part of Score, reached from there: the top bar has no room for a sixth link on a phone.
+    app.add_url_rule("/score/file", "score_file",
+                     partial(render_template, "score-file.html", page="score", pages=PAGES))
 
     @app.get("/api/report")
     def report():
@@ -180,6 +188,44 @@ def create_app(folder: Path = ROOT / "models", database: Path = ROOT / "instance
         if errors:
             return {"message": "Check the marked fields", "errors": errors}, 400
         return score(row)
+
+    @app.post("/api/score-file")
+    def score_upload():
+        if saved is None:
+            return not_ready
+        # Another site cannot send this type without the browser asking first, and the app never agrees.
+        if request.mimetype != "text/csv":
+            return {"message": "Send the file as text/csv"}, 415
+        request.max_content_length = files.MAX_BYTES
+        if (request.content_length or 0) > files.MAX_BYTES:
+            return {"message": "The file is larger than 5 MB"}, 413
+        try:
+            applicants = files.read(request.get_data(cache=False))
+        except ValueError as error:
+            return {"message": str(error)}, 400
+
+        labels = {field["name"]: field["label"] for field in fields}
+        results, accepted, rows = [], [], []
+        for number, loan_id, answers in applicants:
+            result = {"row": number, "loan_id": loan_id, "reason": "The number of values does not match the header"}
+            if answers is not None:
+                row, errors = check(answers, fields)
+                # A blank loan amount may have been the placeholder, which tidy() removes.
+                if errors.get("Current Loan Amount") == "Required":
+                    errors["Current Loan Amount"] = "Missing, or the placeholder 99999999"
+                result["reason"] = "; ".join(
+                    f"{labels[name]}: {IN_A_FILE.get(message, message)}" for name, message in errors.items())
+                if not errors:
+                    accepted.append(result)
+                    rows.append(row)
+            results.append(result)
+        for result, probability in zip(accepted, chances(rows) if rows else []):
+            result["probability"] = probability
+
+        refused = [{"row": r["row"], "reason": r["reason"]} for r in results if r["reason"]]
+        return {"rows": len(results), "scored": len(accepted),
+                "higher_risk": sum(r["probability"] >= saved["threshold"] for r in accepted),
+                "problems": refused[:20], "csv": files.write(results, saved["threshold"])}
 
     @app.get("/api/clients")
     def list_clients():

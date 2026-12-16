@@ -415,6 +415,7 @@ async function start() {
     if ($("roc")) showModels(metrics);
     if ($("form")) startScore(metrics, fields);
     if ($("client-form")) startClients(fields);
+    if ($("file-form")) startFile(fields);
     $("status").hidden = true;
     $("content").hidden = false;
   } catch (error) {

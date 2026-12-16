@@ -68,6 +68,22 @@ Added 2026-12-16: `sample_clients.py` fills an empty list from the CSV, with mad
 
 Done 2026-12-16: tests, page tried in a headless browser, code and security review.
 
+## Score a whole file (approved 2026-12-16)
+A CSV of applicants is uploaded at `/score/file` and comes back with a chance of charge-off for each row, or why it was not scored.
+
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| F1 | Score a file | Same row order and same score as the form; rows that fail its checks say why |
+| F2 | Safe to take | CSV only, 5 MB and 20,000 rows; nothing saved or logged; other sites cannot post |
+| F3 | Safe to give back | No uploaded text in the results except a plain Loan ID |
+| F4 | Usable | 390, 768 and 1440 px and keyboard; loading, empty, success and error states |
+
+Design: `loan/files.py`, `POST /api/score-file`, `web/file.js`; `tidy()` in `loan/data.py` cleans training and uploaded rows alike.
+
+Out: saving rows as clients, reasons for each score, Excel files.
+
+Done 2026-12-16: tests, `credit_test.csv` scored, page tried in a headless browser, code and security review.
+
 ## Reviews
 - Code review after each of phases 2 to 5; fix real findings first.
 - Security review after phase 5: input validation, localhost binding, debug off, safe output on the page, only own model files loaded.

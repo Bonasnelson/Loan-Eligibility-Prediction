@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Score a file | {% endblock %}
+{% block scripts %}<script src="/file.js" defer></script>{% endblock %}
+{% block content %}
+  <div class="wrap">
+    <section aria-labelledby="file-title">
+      <h1 id="file-title">Score a whole file</h1>
+      <p class="lead">Upload a CSV of applicants and download a chance of charge-off for each. The file is not stored</p>
+      <p><a class="more" href="/score">Score one applicant</a></p>
+      <form id="file-form" class="panel" novalidate>
+        <div class="field">
+          <label for="file">CSV file</label>
+          <input id="file" type="file" accept=".csv,text/csv" aria-describedby="file-note">
+          <p class="hint" id="file-note">Up to 5 MB and 20,000 rows, with the column names and wording of the Kaggle loan file</p>
+        </div>
+        <details>
+          <summary>Columns needed</summary>
+          <ul id="columns"></ul>
+          <p class="muted">Loan ID is copied to the results if it holds only letters, digits, spaces, dots, dashes and underscores. Other columns are ignored</p>
+        </details>
+        <button type="submit">Score file</button>
+        <p class="error" id="file-error" role="alert"></p>
+      </form>
+      <p class="said" id="file-said" role="status"></p>
+      <div id="file-result" hidden>
+        <p><a class="download" id="download" download="scores.csv">Download results</a></p>
+        <div id="refused">
+          <h2 id="refused-title">Rows not scored</h2>
+          <table class="ledger" aria-labelledby="refused-title">
+            <thead><tr><th scope="col">Row</th><th scope="col">Why</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+{% endblock %}
