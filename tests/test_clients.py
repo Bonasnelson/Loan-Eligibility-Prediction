@@ -1,9 +1,11 @@
 """Client records, on a temporary database with made-up people."""
 import json
 
+import pandas as pd
 import pytest
 
 from app import create_app
+from sample_clients import add_samples
 from tests.test_app import applicant, models  # noqa: F401  (models is a fixture)
 
 
@@ -110,3 +112,13 @@ def test_text_is_stored_as_text(app):
     app.post("/api/clients", json=person(name=name))
 
     assert [c["name"] for c in listed(app)] == [name]
+
+
+def test_samples_fill_only_an_empty_list(app):
+    rows = pd.DataFrame([applicant(Bankruptcies=float("nan")), applicant(Term="forever"),
+                         applicant(), applicant(), applicant()])
+
+    assert add_samples(app, rows, wanted=3) == 3
+    assert add_samples(app, rows, wanted=3) == 0
+    assert [c["name"] for c in listed(app)] == ["Sample client 01", "Sample client 02", "Sample client 03"]
+    assert listed(app)[0]["answers"]["Bankruptcies"] is None

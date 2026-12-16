@@ -64,6 +64,8 @@ Design: SQLite in `instance/clients.db` (ignored), `loan/clients.py`, `GET`/`POS
 
 Out: real people's data, status and notes, score history, import and export.
 
+Added 2026-12-16: `sample_clients.py` fills an empty list from the CSV, with made-up names and contacts.
+
 Done 2026-12-16: tests, page tried in a headless browser, code and security review.
 
 ## Reviews

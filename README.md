@@ -106,6 +106,8 @@ A client has a name, an optional phone and email, the loan answers and their lat
 
 They are kept in `instance/clients.db`, which is not committed. The file is **not encrypted** and there is no login: use made-up details only. To start over, stop the app and delete the file.
 
+To fill an empty list with 25 sample clients, run `.\.venv\Scripts\python.exe sample_clients.py`. Their loan answers are rows of the CSV that the model did not train on; the names, phone numbers and emails are made up.
+
 ## Retraining
 
 Run `train.py` again, then restart `app.py`. Nothing is retrained automatically.
