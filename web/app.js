@@ -428,11 +428,16 @@ function setStill(still) {
   document.documentElement.classList.toggle("still", still);
   $("pause").setAttribute("aria-pressed", still);
 }
-setStill(localStorage.getItem("still") === "true");
+// Storage throws when the browser blocks site data: the button then works for this page only.
+try {
+  setStill(localStorage.getItem("still") === "true");
+} catch {}
 $("pause").addEventListener("click", () => {
   const still = !document.documentElement.classList.contains("still");
-  localStorage.setItem("still", still);
   setStill(still);
+  try {
+    localStorage.setItem("still", still);
+  } catch {}
 });
 
 start();
