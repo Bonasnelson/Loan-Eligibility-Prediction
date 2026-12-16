@@ -21,6 +21,7 @@
 - Background: engraved rosettes (web/guilloche.svg), the fine lines printed on banknotes and loan
   notes, two behind the cover and two behind the page, turning once in 90s, faint. White panels sit
   above them. A header button pauses them. The only loop besides loading.
+- Page loading: ten rising bars in the middle of the page, the ten ranked groups. Still with reduced motion.
 - A page under a top-bar page (Score a whole file) keeps that link underlined.
 - Touch targets at least 44px.
 - Secondary buttons are outlined; delete is the same with error-coloured text, and always asks first.

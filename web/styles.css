@@ -53,7 +53,22 @@ nav a[aria-current] { color: var(--ink); }
 nav a:hover::after, nav a[aria-current]::after { transform: scaleX(1); }
 
 .wrap { max-width: 1200px; margin: 0 auto; padding-inline: 32px; }
-#status { max-width: 1200px; margin: 32px auto; padding-inline: 32px; }
+/* The one thing on the page until the report arrives, so it sits in the middle. An error takes its place. */
+#status { display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; min-height: calc(100vh - 160px); padding-inline: 32px; text-align: center; color: var(--muted); }
+#status p { margin: 0; }
+.loader { width: 144px; height: 72px; }
+.loader rect { fill: var(--cover-low); transform-box: fill-box; transform-origin: bottom; animation: swell 1200ms var(--ease) infinite; }
+.loader rect:nth-child(n + 7) { fill: var(--accent); }
+.loader rect:nth-child(2) { animation-delay: 60ms; }
+.loader rect:nth-child(3) { animation-delay: 120ms; }
+.loader rect:nth-child(4) { animation-delay: 180ms; }
+.loader rect:nth-child(5) { animation-delay: 240ms; }
+.loader rect:nth-child(6) { animation-delay: 300ms; }
+.loader rect:nth-child(7) { animation-delay: 360ms; }
+.loader rect:nth-child(8) { animation-delay: 420ms; }
+.loader rect:nth-child(9) { animation-delay: 480ms; }
+.loader rect:nth-child(10) { animation-delay: 540ms; }
+@keyframes swell { 0%, 70%, 100% { transform: scaleY(.3); opacity: .4; } 35% { transform: none; opacity: 1; } }
 main { padding-bottom: 64px; }
 section { margin-top: 40px; }
 h1 { font: 400 36px/1.25 var(--display); margin: 0; text-wrap: balance; }
@@ -83,12 +98,11 @@ button:hover, .download:hover { background: #183c7c; }
 button:disabled { background: var(--muted); cursor: progress; }
 .action:hover, button:enabled:hover { transform: translateY(-2px); }
 .action:active, button:enabled:active { transform: scale(0.97); }
-button[aria-busy="true"]::after, #status[aria-busy="true"]::before {
+button[aria-busy="true"]::after {
   content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 8px;
   border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
   animation: spin 700ms linear infinite;
 }
-#status[aria-busy="true"]::before { margin: 0 8px 0 0; vertical-align: -2px; }
 
 /* The hero's one picture: ten ranked groups. Column = what happened, white line = what the model expected. */
 .ladder { margin: 0; min-width: 0; }
