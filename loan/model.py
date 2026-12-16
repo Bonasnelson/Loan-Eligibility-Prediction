@@ -1,21 +1,26 @@
-"""Split the loans and prepare the features.
+"""Split the loans, prepare the features and define the models.
 
 python -m loan.model    print the split and feature counts
 """
 import numpy as np
 import pandas as pd
+from imblearn.over_sampling import SMOTE
+from imblearn.pipeline import Pipeline
+from sklearn.base import BaseEstimator
 from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
+from xgboost import XGBClassifier
 
-from loan.data import COLUMNS, TARGET, clean, load
+from loan.data import CATEGORICAL, COLUMNS, TARGET, clean, load
 
 SEED = 42
 TEST_SHARE = 0.2
 MIN_CATEGORY = 100  # rarer categories share one dummy column
-CATEGORICAL = ["Term", "Years in current job", "Home Ownership", "Purpose"]
 NUMERIC = [c for c in COLUMNS if c not in {"Loan ID", "Customer ID", TARGET, *CATEGORICAL}]
 
 
@@ -41,6 +46,25 @@ def preprocessor() -> ColumnTransformer:
                       sparse_output=False),
     )
     return ColumnTransformer([("numeric", numeric, NUMERIC), ("categorical", categorical, CATEGORICAL)])
+
+
+def models() -> dict[str, BaseEstimator]:
+    """Fixed, untuned settings. The first one is the baseline."""
+    return {
+        "Logistic regression": LogisticRegression(max_iter=1000),
+        "Random forest": RandomForestClassifier(
+            n_estimators=300, min_samples_leaf=20, n_jobs=-1, random_state=SEED),
+        "Gradient boosting": GradientBoostingClassifier(
+            n_estimators=200, max_depth=3, learning_rate=0.1, random_state=SEED),
+        "XGBoost": XGBClassifier(
+            n_estimators=300, max_depth=4, learning_rate=0.05, n_jobs=-1, random_state=SEED),
+    }
+
+
+def pipeline(estimator: BaseEstimator, smote: bool = False) -> Pipeline:
+    """With smote, made-up charged-off rows are added while fitting and never while predicting."""
+    balance = [("balance", SMOTE(random_state=SEED))] if smote else []
+    return Pipeline([("prepare", preprocessor()), *balance, ("model", estimator)])
 
 
 def main() -> None:

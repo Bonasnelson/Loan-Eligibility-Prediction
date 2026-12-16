@@ -22,6 +22,7 @@ COLUMNS = [
     "Bankruptcies", "Tax Liens",
 ]
 PLACEHOLDER_AMOUNT = 99_999_999
+CATEGORICAL = ["Term", "Years in current job", "Home Ownership", "Purpose"]
 # Fixed upper limits, well above the 99th percentile. The app also uses them to check input.
 LIMITS = {
     "Annual Income": 10_000_000,
@@ -82,6 +83,12 @@ def clean(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
     return df.reset_index(drop=True), counts
 
 
+def _natural(value: str) -> tuple:
+    """Puts "< 1 year", "2 years" and "10+ years" in that order."""
+    text = str(value)
+    return int("".join(filter(str.isdigit, text)) or 0), not text.startswith("<"), text
+
+
 def _rates(df: pd.DataFrame, key: pd.Series) -> list[dict]:
     table = df.groupby(key, observed=True, dropna=False)[TARGET].agg(["size", "mean"])
     return [{"group": "missing" if pd.isna(g) else str(g), "loans": int(r["size"]), "charged_off": round(float(r["mean"]), 4)}
@@ -93,6 +100,7 @@ def summarise(df: pd.DataFrame, counts: dict[str, int]) -> dict:
     score_bands = pd.cut(df["Credit Score"], [0, 650, 700, 720, 740, 850],
                          labels=["650 or less", "651-700", "701-720", "721-740", "741-850"])
     return {
+        "categories": {c: sorted(df[c].dropna().unique().tolist(), key=_natural) for c in CATEGORICAL},
         "steps": counts,
         "charged_off": round(float(df[TARGET].mean()), 4),
         "by_credit_score": _rates(df, score_bands),
